@@ -44,6 +44,14 @@ return [
             'throw' => false,
         ],
 
+        // --- Radiology module: private disk (no public URL) ---
+        'radiology' => [
+            'driver' => 'local',
+            'root' => storage_path('app/radiology'),
+            'visibility' => 'private',
+            'throw' => false,
+        ],
+
         's3' => [
             'driver' => 's3',
             'key' => env('AWS_ACCESS_KEY_ID'),

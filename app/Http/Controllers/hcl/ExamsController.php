@@ -5,6 +5,7 @@ namespace App\Http\Controllers\hcl;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ExamValidate;
 use App\Http\Resources\ImageResource;
+use App\Jobs\AnalyzeRadiographJob;
 use App\Models\DiagnosticExam;
 use App\Models\Enterprise;
 use App\Models\Exam;
@@ -136,6 +137,35 @@ class ExamsController extends Controller
             }
 
             DB::commit();
+
+            // --- Radiology module: link pre-uploaded X-rays and dispatch analysis (additive, non-blocking) ---
+            if (config('radiology.enabled') && $request->filled('radiografias_ids')) {
+                try {
+                    $radIds = array_values(array_filter(
+                        array_map('intval', (array) $request->input('radiografias_ids', [])),
+                        fn (int $v): bool => $v > 0
+                    ));
+                    if (! empty($radIds)) {
+                        \App\Models\Radiografia::query()
+                            ->whereIn('id', $radIds)
+                            ->whereNull('id_examen')
+                            ->update(['id_examen' => $id]);
+
+                        $aiStudyTypes = config('radiology.ai_enabled_study_types', []);
+                        \App\Models\Radiografia::query()
+                            ->whereIn('id', $radIds)
+                            ->whereIn('tipo_estudio', $aiStudyTypes)
+                            ->pluck('id')
+                            ->each(fn (int $radId) => AnalyzeRadiographJob::dispatch($radId));
+                    }
+                } catch (\Throwable $e) {
+                    \Illuminate\Support\Facades\Log::error('Radiology dispatch failed after exam store', [
+                        'exam_id' => $id,
+                        'error' => $e->getMessage(),
+                    ]);
+                }
+            }
+            // --- End Radiology module ---
 
             return response()->json([
                 'status' => true,

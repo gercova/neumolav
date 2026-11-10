@@ -7,6 +7,7 @@ use App\Http\Controllers\CitasController;
 use App\Http\Controllers\hcl\AppointmentsController;
 use App\Http\Controllers\hcl\ExamsController;
 use App\Http\Controllers\hcl\HistoriesController;
+use App\Http\Controllers\hcl\RadiologyController;
 use App\Http\Controllers\hcl\ReportsController;
 use App\Http\Controllers\hcl\RisksController;
 use App\Http\Controllers\hcl\StatisticsController;
@@ -299,4 +300,55 @@ Route::middleware(['auth', 'prevent.back'])->group(function () {
             Route::get('/dashboard/historiesByMaritalStatus', [StatisticsController::class, 'getHistoriesByMaritalStatus']);
         });
     });
+
+    // --- MÓDULO DE RADIOLOGÍA (feature flag: RADIOLOGY_AI_ENABLED) ---
+    if (config('radiology.enabled')) {
+        Route::prefix('radiology')->group(function () {
+            // Panel principal — requiere permiso 'radiografias'
+            Route::middleware(['permission:radiografias'])->group(function () {
+                Route::get('/home', [RadiologyController::class, 'index'])->name('radiology.home');
+                Route::get('/ingesta', [RadiologyController::class, 'ingesta'])->name('radiology.ingesta');
+            });
+
+            // Ver radiografías de un paciente — requiere permiso 'radiografia_ver'
+            Route::middleware(['permission:radiografia_ver'])->group(function () {
+                Route::get('/historia/{historiaId}', [RadiologyController::class, 'show'])
+                    ->name('radiology.show')
+                    ->whereNumber('historiaId');
+                Route::get('/stream/{radiografia}', [RadiologyController::class, 'stream'])
+                    ->name('radiology.stream')
+                    ->whereNumber('radiografia');
+                Route::get('/heatmap/{radiografia}', [RadiologyController::class, 'heatmap'])
+                    ->name('radiology.heatmap')
+                    ->whereNumber('radiografia');
+                Route::get('/analisis/{radiografia}', [RadiologyController::class, 'analisis'])
+                    ->name('radiology.analisis')
+                    ->whereNumber('radiografia');
+            });
+
+            // Re-analizar — requiere permiso 'radiografia_analizar'
+            Route::middleware(['permission:radiografia_analizar'])->group(function () {
+                Route::post('/reanalizar/{radiografia}', [RadiologyController::class, 'reanalizar'])
+                    ->name('radiology.reanalizar')
+                    ->whereNumber('radiografia');
+            });
+
+            // Validar análisis — requiere permiso 'radiografia_validar'
+            Route::middleware(['permission:radiografia_validar'])->group(function () {
+                Route::post('/validar/{analisis}', [RadiologyController::class, 'validar'])
+                    ->name('radiology.validar')
+                    ->whereNumber('analisis');
+            });
+
+            // Ingesta (subida y lotes) — requiere permiso 'radiografia_ingesta'
+            Route::middleware(['permission:radiografia_ingesta'])->group(function () {
+                Route::post('/upload', [RadiologyController::class, 'upload'])->name('radiology.upload');
+                Route::post('/vincular', [RadiologyController::class, 'vincular'])->name('radiology.vincular');
+                Route::post('/lotes', [RadiologyController::class, 'crearLote'])->name('radiology.ingesta.lote');
+                Route::post('/lotes/{lote}/cerrar', [RadiologyController::class, 'cerrarLote'])
+                    ->name('radiology.ingesta.cerrar')
+                    ->whereNumber('lote');
+            });
+        });
+    }
 });

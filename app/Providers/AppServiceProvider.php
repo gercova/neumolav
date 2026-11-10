@@ -2,8 +2,13 @@
 
 namespace App\Providers;
 
+use App\Contracts\RadiologyAiClientInterface;
 use App\Models\Enterprise;
 use App\Models\Post;
+use App\Models\Radiografia;
+use App\Observers\RadiografiaObserver;
+use App\Services\Radiology\GuzzleRadiologyAiClient;
+use App\Services\Radiology\MockRadiologyAiClient;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
@@ -12,11 +17,15 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        //
+        $this->registerRadiologyBindings();
     }
 
     public function boot(): void
     {
+        if (config('radiology.enabled')) {
+            Radiografia::observe(RadiografiaObserver::class);
+        }
+
         setlocale(LC_TIME, 'es_ES.utf8', 'es_ES', 'es');
         // Usar un View Composer para compartir variables
         View::composer('layouts.app', function ($view) {
@@ -31,5 +40,16 @@ class AppServiceProvider extends ServiceProvider
         });
 
         Carbon::setLocale('es'); // Español global
+    }
+
+    private function registerRadiologyBindings(): void
+    {
+        $this->app->bind(RadiologyAiClientInterface::class, function () {
+            if (config('radiology.driver') === 'guzzle') {
+                return new GuzzleRadiologyAiClient;
+            }
+
+            return new MockRadiologyAiClient;
+        });
     }
 }

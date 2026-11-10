@@ -11,9 +11,7 @@ class AppointmentStatus extends Model
 
     protected $table = 'estado_cita';
 
-    protected $fillable = [
-        'descripcion',
-    ];
+    protected $fillable = ['descripcion'];
 
     public $timestamps = false;
 }

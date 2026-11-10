@@ -50,7 +50,6 @@ class Post extends Model
         'key_words' => 'string',
         'etiquetas' => 'string',
         'autor_post' => 'integer',
-        'autor_post' => 'integer',
         'created_at' => 'datetime',
         'updated_at' => 'datetime',
         'deleted_at' => 'datetime',

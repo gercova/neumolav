@@ -293,4 +293,10 @@ class History extends Model
 
         return Carbon::parse($this->fecha_nacimiento)->age;
     }
+
+    // --- Radiology module (additive) ---
+    public function radiografias(): HasMany
+    {
+        return $this->hasMany(\App\Models\Radiografia::class, 'id_historia', 'id');
+    }
 }
