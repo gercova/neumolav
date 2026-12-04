@@ -17,6 +17,7 @@ class RadiografiaRevision extends Model
     protected $fillable = [
         'id_analisis',
         'usuario_id',
+        'id_diagnostico',
         'accion',
         'comentario',
         'datos_anteriores',
@@ -37,5 +38,10 @@ class RadiografiaRevision extends Model
     public function usuario(): BelongsTo
     {
         return $this->belongsTo(User::class, 'usuario_id');
+    }
+
+    public function diagnostico(): BelongsTo
+    {
+        return $this->belongsTo(Diagnostic::class, 'id_diagnostico');
     }
 }

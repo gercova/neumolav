@@ -42,6 +42,16 @@ return [
             'after_commit' => false,
         ],
 
+        // Radiology AI jobs: retry_after must exceed RADIOLOGY_JOB_TIMEOUT (120 s)
+        // so a running analysis is never handed to a second worker.
+        'radiology' => [
+            'driver' => 'database',
+            'table' => 'jobs',
+            'queue' => 'radiology',
+            'retry_after' => (int) env('RADIOLOGY_QUEUE_RETRY_AFTER', 210),
+            'after_commit' => true,
+        ],
+
         'beanstalkd' => [
             'driver' => 'beanstalkd',
             'host' => 'localhost',

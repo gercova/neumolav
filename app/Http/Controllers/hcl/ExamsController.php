@@ -5,7 +5,6 @@ namespace App\Http\Controllers\hcl;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ExamValidate;
 use App\Http\Resources\ImageResource;
-use App\Jobs\AnalyzeRadiographJob;
 use App\Models\DiagnosticExam;
 use App\Models\Enterprise;
 use App\Models\Exam;
@@ -13,12 +12,14 @@ use App\Models\ExamType;
 use App\Models\History;
 use App\Models\Imagen;
 use App\Models\MedicationExam;
+use App\Services\Radiology\ExamRadiographRegistrar;
 use Barryvdh\DomPDF\Facade\Pdf as PDF;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 
 class ExamsController extends Controller
@@ -138,34 +139,7 @@ class ExamsController extends Controller
 
             DB::commit();
 
-            // --- Radiology module: link pre-uploaded X-rays and dispatch analysis (additive, non-blocking) ---
-            if (config('radiology.enabled') && $request->filled('radiografias_ids')) {
-                try {
-                    $radIds = array_values(array_filter(
-                        array_map('intval', (array) $request->input('radiografias_ids', [])),
-                        fn (int $v): bool => $v > 0
-                    ));
-                    if (! empty($radIds)) {
-                        \App\Models\Radiografia::query()
-                            ->whereIn('id', $radIds)
-                            ->whereNull('id_examen')
-                            ->update(['id_examen' => $id]);
-
-                        $aiStudyTypes = config('radiology.ai_enabled_study_types', []);
-                        \App\Models\Radiografia::query()
-                            ->whereIn('id', $radIds)
-                            ->whereIn('tipo_estudio', $aiStudyTypes)
-                            ->pluck('id')
-                            ->each(fn (int $radId) => AnalyzeRadiographJob::dispatch($radId));
-                    }
-                } catch (\Throwable $e) {
-                    \Illuminate\Support\Facades\Log::error('Radiology dispatch failed after exam store', [
-                        'exam_id' => $id,
-                        'error' => $e->getMessage(),
-                    ]);
-                }
-            }
-            // --- End Radiology module ---
+            $this->queueRadiologyAnalysis($exam);
 
             return response()->json([
                 'status' => true,
@@ -183,6 +157,25 @@ class ExamsController extends Controller
                 'type' => 'error',
                 'messages' => $e->getMessage(),
             ], 500);
+        }
+    }
+
+    /**
+     * Radiology AI hook: runs after commit and never alters the store() response.
+     */
+    private function queueRadiologyAnalysis(Exam $exam): void
+    {
+        if (! config('radiology.enabled')) {
+            return;
+        }
+
+        try {
+            app(ExamRadiographRegistrar::class)->registerPendingImages($exam);
+        } catch (\Throwable $e) {
+            Log::warning('Radiología: no se pudo encolar el análisis del examen.', [
+                'examen_id' => $exam->id,
+                'error' => $e->getMessage(),
+            ]);
         }
     }
 

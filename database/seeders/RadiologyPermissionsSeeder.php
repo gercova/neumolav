@@ -3,13 +3,19 @@
 namespace Database\Seeders;
 
 use Illuminate\Database\Seeder;
+use Spatie\Permission\Exceptions\RoleDoesNotExist;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
+use Spatie\Permission\PermissionRegistrar;
 
+/**
+ * Idempotent: creates the radiology permissions and leaves each role with exactly
+ * the radiology permissions listed here (other permissions are untouched).
+ */
 class RadiologyPermissionsSeeder extends Seeder
 {
     /** @var array<int, string> */
-    private array $permissions = [
+    public const PERMISSIONS = [
         'radiografias',
         'radiografia_ver',
         'radiografia_analizar',
@@ -18,51 +24,40 @@ class RadiologyPermissionsSeeder extends Seeder
     ];
 
     /**
+     * radiografia_ver = images and status; radiografia_analizar = AI findings, heatmap and re-analysis.
+     *
      * @var array<string, array<int, string>>
      */
-    private array $rolePermissions = [
-        'administrador' => [
-            'radiografias',
-            'radiografia_ver',
-            'radiografia_analizar',
-            'radiografia_validar',
-            'radiografia_ingesta',
-        ],
-        'especialista' => [
-            'radiografias',
-            'radiografia_ver',
-            'radiografia_analizar',
-            'radiografia_validar',
-        ],
-        'asistente' => [
-            'radiografias',
-            'radiografia_ver',
-        ],
+    public const ROLE_PERMISSIONS = [
+        'administrador' => self::PERMISSIONS,
+        'especialista' => ['radiografias', 'radiografia_ver', 'radiografia_analizar', 'radiografia_validar'],
+        'asistente' => ['radiografias', 'radiografia_ver'],
     ];
 
     public function run(): void
     {
-        app()[\Spatie\Permission\PermissionRegistrar::class]->forgetCachedPermissions();
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
 
-        foreach ($this->permissions as $permName) {
-            Permission::findOrCreate($permName, 'web');
+        foreach (self::PERMISSIONS as $permission) {
+            Permission::findOrCreate($permission, 'web');
         }
 
-        foreach ($this->rolePermissions as $roleName => $perms) {
-            $role = Role::findByName($roleName, 'web');
-
-            if (! $role) {
+        foreach (self::ROLE_PERMISSIONS as $roleName => $granted) {
+            try {
+                $role = Role::findByName($roleName, 'web');
+            } catch (RoleDoesNotExist) {
                 continue;
             }
 
-            foreach ($perms as $permName) {
-                $permission = Permission::findByName($permName, 'web');
+            $role->givePermissionTo($granted);
 
-                if ($permission && ! $role->hasPermissionTo($permission)) {
-                    $role->givePermissionTo($permission);
+            foreach (array_diff(self::PERMISSIONS, $granted) as $denied) {
+                if ($role->hasPermissionTo($denied)) {
+                    $role->revokePermissionTo($denied);
                 }
             }
         }
+
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
     }
 }
-

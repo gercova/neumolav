@@ -10,6 +10,7 @@ use App\Observers\RadiografiaObserver;
 use App\Services\Radiology\GuzzleRadiologyAiClient;
 use App\Services\Radiology\MockRadiologyAiClient;
 use Carbon\Carbon;
+use GuzzleHttp\Client;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
@@ -44,12 +45,20 @@ class AppServiceProvider extends ServiceProvider
 
     private function registerRadiologyBindings(): void
     {
-        $this->app->bind(RadiologyAiClientInterface::class, function () {
-            if (config('radiology.driver') === 'guzzle') {
-                return new GuzzleRadiologyAiClient;
+        $this->app->bind(RadiologyAiClientInterface::class, function (): RadiologyAiClientInterface {
+            if (config('radiology.driver') === 'mock') {
+                return new MockRadiologyAiClient;
             }
 
-            return new MockRadiologyAiClient;
+            return new GuzzleRadiologyAiClient(
+                new Client([
+                    'base_uri' => rtrim((string) config('radiology.service_url'), '/'),
+                    'timeout' => (int) config('radiology.timeout'),
+                    'connect_timeout' => (int) config('radiology.connect_timeout'),
+                    'http_errors' => true,
+                ]),
+                (string) config('radiology.service_secret'),
+            );
         });
     }
 }

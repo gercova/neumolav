@@ -3,57 +3,31 @@
 namespace Tests\Unit;
 
 use App\Services\Radiology\MockRadiologyAiClient;
-use Tests\TestCase;
+use PHPUnit\Framework\TestCase;
 
 class MockRadiologyAiClientTest extends TestCase
 {
-    private MockRadiologyAiClient $client;
-
-    protected function setUp(): void
+    public function test_returns_normalized_contract_clearly_marked_as_simulation(): void
     {
-        parent::setUp();
-        $this->client = new MockRadiologyAiClient;
+        $result = (new MockRadiologyAiClient)->analyze('bytes', 'rx.png', 'image/png');
+
+        $this->assertSame(
+            ['hallazgos', 'calidad', 'version_modelo', 'tiempo_ms', 'id_solicitud', 'heatmap_png_base64', 'aviso'],
+            array_keys($result)
+        );
+        $this->assertSame(MockRadiologyAiClient::MODEL_VERSION, $result['version_modelo']);
+        $this->assertStringContainsString('SIMULACIÓN', $result['aviso']);
     }
 
-    public function test_returns_required_keys(): void
+    public function test_findings_have_zero_probability_and_are_not_flagged(): void
     {
-        $result = $this->client->predict('/dev/null', 'rx_torax');
+        $result = (new MockRadiologyAiClient)->analyze('bytes', 'rx.png', 'image/png');
 
-        $this->assertArrayHasKey('hallazgos', $result);
-        $this->assertArrayHasKey('confianza_global', $result);
-        $this->assertArrayHasKey('tiempo_ms', $result);
-        $this->assertArrayHasKey('modelo', $result);
-        $this->assertArrayHasKey('nota', $result);
-    }
+        $this->assertNotEmpty($result['hallazgos']);
 
-    public function test_all_hallazgo_values_are_zero(): void
-    {
-        $result = $this->client->predict('/dev/null', 'rx_torax');
-
-        foreach ($result['hallazgos'] as $key => $value) {
-            $this->assertSame(0.0, $value, "Hallazgo '{$key}' should be 0.0");
+        foreach ($result['hallazgos'] as $hallazgo) {
+            $this->assertSame(0.0, $hallazgo['probabilidad']);
+            $this->assertFalse($hallazgo['marcado']);
         }
-    }
-
-    public function test_nota_is_a_non_empty_string(): void
-    {
-        $result = $this->client->predict('/dev/null', 'rx_torax');
-
-        $this->assertIsString($result['nota']);
-        $this->assertNotEmpty($result['nota']);
-    }
-
-    public function test_modelo_is_mock(): void
-    {
-        $result = $this->client->predict('/dev/null', 'rx_torax');
-
-        $this->assertSame('mock', $result['modelo']);
-    }
-
-    public function test_confianza_global_is_zero(): void
-    {
-        $result = $this->client->predict('/dev/null', 'rx_torax');
-
-        $this->assertSame(0.0, $result['confianza_global']);
     }
 }

@@ -2,13 +2,14 @@
 
 namespace App\Models;
 
+use App\Traits\AuditLogTrait;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class RadiografiaModelo extends Model
 {
-    use HasFactory;
+    use AuditLogTrait, HasFactory;
 
     protected $table = 'radiografia_modelos';
 

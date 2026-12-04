@@ -15,10 +15,21 @@ class Radiografia extends Model
 {
     use AuditLogTrait, HasFactory, SoftDeletes;
 
+    public const ESTADO_PENDIENTE = 'pendiente';
+
+    public const ESTADO_PROCESANDO = 'procesando';
+
+    public const ESTADO_COMPLETADO = 'completado';
+
+    public const ESTADO_FALLIDO = 'fallido';
+
+    public const ESTADO_OMITIDO = 'omitido';
+
     protected $table = 'radiografias';
 
     protected $fillable = [
         'id_examen',
+        'id_imagen',
         'id_historia',
         'dni',
         'ruta_archivo',
@@ -51,6 +62,11 @@ class Radiografia extends Model
         return $this->belongsTo(Exam::class, 'id_examen');
     }
 
+    public function imagen(): BelongsTo
+    {
+        return $this->belongsTo(Imagen::class, 'id_imagen');
+    }
+
     public function historia(): BelongsTo
     {
         return $this->belongsTo(History::class, 'id_historia');
@@ -73,6 +89,6 @@ class Radiografia extends Model
 
     public function scopePendientesIa(Builder $query): Builder
     {
-        return $query->where('estado_ia', 'pendiente');
+        return $query->where('estado_ia', self::ESTADO_PENDIENTE);
     }
 }

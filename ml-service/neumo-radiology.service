@@ -1,0 +1,75 @@
+# =============================================================================
+# neumo-radiology.service  —  systemd unit for the Radiology AI microservice
+# =============================================================================
+# Install:
+#   sudo cp neumo-radiology.service /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now neumo-radiology
+#
+# Logs:
+#   sudo journalctl -u neumo-radiology -f
+#
+# Assumptions:
+#   - The ml-service/ directory is deployed at /opt/neumo-lav/ml-service/
+#   - A Python virtualenv exists at /opt/neumo-lav/ml-service/.venv/
+#     (create with: python3 -m venv .venv && .venv/bin/pip install -r requirements.txt)
+#   - A dedicated system user 'neumoai' exists (adduser --system --no-create-home neumoai)
+#   - Secrets are in /etc/neumo-lav/radiology.env (chmod 600, owned by neumoai)
+# =============================================================================
+
+[Unit]
+Description=Neumo-LAV Radiology AI Microservice (FastAPI / ONNX)
+Documentation=https://github.com/medytarq/neumo-lav
+After=network.target
+Wants=network.target
+
+[Service]
+Type=exec
+User=neumoai
+Group=neumoai
+WorkingDirectory=/opt/neumo-lav/ml-service
+
+# Primary executable — python -m app validates host/secret, then starts uvicorn
+ExecStart=/opt/neumo-lav/ml-service/.venv/bin/python -m app
+
+
+Restart=on-failure
+RestartSec=10
+TimeoutStartSec=60
+TimeoutStopSec=30
+
+# Secrets — override in EnvironmentFile, not here (never commit secrets)
+Environment=RADIOLOGY_HOST=127.0.0.1
+Environment=RADIOLOGY_PORT=8500
+Environment=RADIOLOGY_LOG_LEVEL=INFO
+Environment=RADIOLOGY_HEATMAP_ENABLED=false
+
+# Load secrets from a separate file not tracked by git
+EnvironmentFile=-/etc/neumo-lav/radiology.env
+
+# ---------------------------------------------------------------------------
+# Security hardening
+# ---------------------------------------------------------------------------
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+# Nothing is ever written: models are read-only, switching versions = edit registry + restart
+ReadOnlyPaths=/opt/neumo-lav/ml-service
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictNamespaces=yes
+LockPersonality=yes
+UMask=0077
+MemoryMax=3G
+
+# Network restriction: only localhost (enforced at the kernel level)
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+IPAddressAllow=127.0.0.1/8 ::1/128
+IPAddressDeny=any
+
+[Install]
+WantedBy=multi-user.target
+
