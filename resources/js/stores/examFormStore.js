@@ -109,7 +109,13 @@ export const useExamFormStore = defineStore('examForm', {
                 if (payload.diagnostics) this.diagnostics = payload.diagnostics;
                 if (payload.drugs) this.drugs = payload.drugs;
             }
-            if (payload.images) this.images = payload.images;
+            if (payload.images) {
+                this.images = payload.images.map(img => ({
+                    ...img,
+                    exists: img.exists !== false && Boolean(img.preview),
+                    loadError: false,
+                }));
+            }
         },
 
         setField(k, v) {
@@ -144,8 +150,12 @@ export const useExamFormStore = defineStore('examForm', {
         addImage(file) {
             this.images.push({
                 file,
+                fileName: file.name,
+                fileSize: file.size,
                 date: new Date().toISOString().slice(0, 10),
                 preview: URL.createObjectURL(file),
+                exists: true,
+                loadError: false,
                 isNew: true,
             });
         },

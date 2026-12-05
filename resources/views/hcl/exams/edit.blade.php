@@ -3,14 +3,21 @@
 @php
     // Imágenes existentes del examen
     $existingImages = $ex->images
-        ->map(
-            fn($img)        => [
+        ->map(function ($img) {
+            $path = ltrim((string) $img->imagen, '/');
+            $exists = $path !== '' && \Storage::disk('public')->exists($path);
+
+            return [
                 'id'        => $img->id,
-                'preview'   => \Storage::disk('public')->url($img->imagen),
+                'preview'   => $exists ? asset('storage/' . $path) : null,
+                'exists'    => $exists,
+                'fileName'  => $path !== '' ? basename($path) : null,
+                'dni'       => $img->dni,
                 'date'      => $img->fecha_examen,
+                'createdAt' => $img->created_at?->format('Y-m-d H:i:s'),
                 'isNew'     => false,
-            ],
-        )
+            ];
+        })
         ->values()
         ->all();
 

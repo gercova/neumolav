@@ -10,15 +10,20 @@ class ImageResource extends JsonResource
 {
     public function toArray(Request $request): array
     {
+        $relativePath = ltrim((string) $this->imagen, '/');
+        $exists = $relativePath !== '' && Storage::disk('public')->exists($relativePath);
+
         return [
             'id' => $this->id,
             'id_examen' => $this->id_examen,
             'dni' => $this->dni,
             'fecha_examen' => $this->fecha_examen,
-            'imagen' => Storage::url($this->imagen),
+            'imagen' => $exists ? asset('storage/'.$relativePath) : null,
+            'exists' => $exists,
+            'file_name' => $relativePath !== '' ? basename($relativePath) : null,
             'estado' => $this->estado,
-            'created_at' => $this->created_at->format('Y-m-d'),
-            'updated_at' => $this->updated_at->format('Y-m-d'),
+            'created_at' => $this->created_at?->format('Y-m-d H:i:s'),
+            'updated_at' => $this->updated_at?->format('Y-m-d H:i:s'),
         ];
     }
 }

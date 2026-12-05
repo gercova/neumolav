@@ -218,10 +218,9 @@ class ExamsController extends Controller
     {
         if ($images) {
             $directorio = "img/pacientes/{$dni}";
-            if (! Storage::exists($directorio)) {
-                Storage::makeDirectory($directorio);
+            if (! Storage::disk('public')->exists($directorio)) {
+                Storage::disk('public')->makeDirectory($directorio);
             }
-            // Storage::disk('public')->makeDirectory($directorio);
             foreach ($images as $i => $image) {
                 if ($image->isValid()) {
                     $extension = $image->getClientOriginalExtension();
