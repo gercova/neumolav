@@ -1,8 +1,8 @@
 # PDR — Documento de Definición de Producto y Reporte de Arquitectura del Sistema
 
-**Sistema:** Neumo-LAV / Neumotar (Gestión de Historias Clínicas Electrónicas, Diagnósticos Neumológicos Especializados, Control de Turnos en Sala de Espera y Salud Ocupacional)  
-**Versión del Sistema:** 3.3.0 (Edición Corporativa y Asistencial con Arquitectura Reactiva Vue 3 / Pinia / Vite)  
-**Entorno Tecnológico:** PHP 8.1+ (8.3 compatible) / Laravel Framework 10.x / Vue 3.5+ (Composition API & `<script setup>`) / Pinia 4.x / Vite 5.x / MySQL 8.0+ / MariaDB 10.5+ / AdminLTE 3 / Bootstrap 4  
+**Sistema:** Neumo-LAV / Neumotar (Gestión de Historias Clínicas Electrónicas, Diagnósticos Neumológicos Especializados, Control de Turnos en Sala de Espera, Salud Ocupacional y Apoyo Radiológico con IA)  
+**Versión del Sistema:** 3.3.2 (Arquitectura SPA Híbrida Vue 3 / Pinia / Vite + Módulo de Versionado Semántico y Radiología IA)  
+**Entorno Tecnológico:** PHP 8.1+ (8.3 compatible) / Laravel Framework 10.x / Vue 3.5+ (Composition API & `<script setup>`) / Pinia 4.x / Vite 5.x / Python 3.12 + FastAPI + ONNX Runtime (Microservicio Radiología opcional) / MySQL 8.0+ / MariaDB 10.5+ / AdminLTE 3 / Bootstrap 4  
 **Entidad Propietaria:** Medytarq SAC (RUC: 20605677593)  
 **Establecimiento:** Jr. Paraguay 136, Tarapoto, San Martín, Perú  
 
@@ -36,18 +36,20 @@
   - [4.9 Módulo de Seguridad y Administración de Usuarios y Roles](#49-módulo-de-seguridad-y-administración-de-usuarios-y-roles)
   - [4.10 Módulo de Gestión Empresarial y Contenidos CMS](#410-módulo-de-gestión-empresarial-y-contenidos-cms)
   - [4.11 Módulo Web Público y Portal de Reservas Omnicanal](#411-módulo-web-público-y-portal-de-reservas-omnicanal)
+  - [4.12 Módulo Clínico: Radiología con IA de Apoyo al Diagnóstico (`RadiologyController` y `ml-service/`)](#412-módulo-clínico-radiología-con-ia-de-apoyo-al-diagnóstico-radiologycontroller-y-ml-service)
+  - [4.13 Módulo de Configuración y Versionado Semántico (`ConfigController`)](#413-módulo-de-configuración-y-versionado-semántico-configcontroller)
 - [5. Servicios Especializados, Helpers y Validadores](#5-servicios-especializados-helpers-y-validadores)
   - [5.1 Integración RENIEC (Consulta DNI en Vivo)](#51-integración-reniec-consulta-dni-en-vivo)
   - [5.2 Motor de Notificaciones WhatsApp Cloud API](#52-motor-de-notificaciones-whatsapp-cloud-api)
   - [5.3 Servicio de Resumen Automatizado con IA (DeepSeek / Kimi AI)](#53-servicio-de-resumen-automatizado-con-ia-deepseek--kimi-ai)
   - [5.4 Motor de Renderizado de Recetas PDF (Formatos A4 y A5)](#54-motor-de-renderizado-de-recetas-pdf-formatos-a4-y-a5)
-  - [5.5 Catálogo Exhaustivo de Form Requests (23 Validadores)](#55-catálogo-exhaustivo-de-form-requests-23-validadores)
+  - [5.5 Catálogo Exhaustivo de Form Requests (27 Validadores)](#55-catálogo-exhaustivo-de-form-requests-27-validadores)
   - [5.6 Catálogo de Recursos API (Eloquent Resources)](#56-catálogo-de-recursos-api-eloquent-resources)
-- [6. Diccionario de Datos y Modelos Eloquent (36 Entidades)](#6-diccionario-de-datos-y-modelos-eloquent-36-entidades)
+- [6. Diccionario de Datos y Modelos Eloquent (43 Entidades)](#6-diccionario-de-datos-y-modelos-eloquent-43-entidades)
 - [7. Catálogo de Procedimientos Almacenados y Vistas SQL](#7-catálogo-de-procedimientos-almacenados-y-vistas-sql)
   - [7.1 Procedimientos Almacenados (18 PA_*)](#71-procedimientos-almacenados-18-pa_)
   - [7.2 Vistas de Base de Datos Optimizadas (7 Vistas)](#72-vistas-de-base-de-datos-optimizadas-7-vistas)
-- [8. Matriz Integral de Rutas del Sistema (85+ Rutas)](#8-matriz-integral-de-rutas-del-sistema-85-rutas)
+- [8. Matriz Integral de Rutas del Sistema (100+ Rutas)](#8-matriz-integral-de-rutas-del-sistema-100-rutas)
 - [9. Despliegue, Respaldos y Mantenimiento Operativo](#9-despliegue-respaldos-y-mantenimiento-operativo)
   - [9.1 Parámetros de Configuración del Entorno (.env)](#91-parámetros-de-configuración-del-entorno-env)
   - [9.2 Política y Automatización de Respaldos de Base de Datos](#92-política-y-automatización-de-respaldos-de-base-de-datos)
@@ -76,11 +78,13 @@ La plataforma abarca la totalidad del ciclo de atención del paciente ambulatori
 2. **Gestión de Turnos y Sala de Espera del Día:** Tablero interactivo en la vista principal (`/admin/home`) con semaforización de estados (`En Espera`, `Atendido`, `Cancelado`, `Reagendado`), filtro por fecha, buscador predictivo y registro express de pacientes (`quickPatient`).
 3. **Historia Clínica Neumológica (HCL):** Anamnesis completa, tiempo de enfermedad, síntomas cardinales respiratorios (tos, disnea, dolor torácico, expectoración, hemoptisis), antecedentes mórbidos (asma bronquial, EPOC, EPID, TBC, cáncer pulmonar, efusión pleural, neumonías recurrentes) y encolamiento automático de citas en admisión.
 4. **Controles Médicos y Consultas Asistenciales:** Registro evolutivo de cada cita médica, funciones vitales completas, formulación posológica detallada, visualización de historial (`/admin/appointments/see/{id}`) con paginación de cliente (10 registros por página) y modal interactivo de recetas (`PrescriptionDetailModal.vue`), además de impresión instantánea de recetas A4/A5 con firma médica digital.
-5. **Exámenes Auxiliares de Diagnóstico:** Gestión de pruebas de función pulmonar (espirometría basal y con broncodilatador, FEV1, FVC, ratio FEV1/FVC), análisis de laboratorio y fluidos pleurales (ADA, PAP, cultivos, BK), con repositorio fotográfico y visor de imágenes radiológicas y trazados. Historial (`/admin/exams/see/{id}`) paginado (10 registros por página) y modal interactivo de examen (`ExamDetailModal.vue`).
-6. **Informes Médicos e Informes de Riesgo Quirúrgico:** Emisión de dictámenes clínicos oficiales para empleadores, peritajes o trámites de salud pública, y evaluaciones de riesgo quirúrgico neumológico y cardiovascular preoperatorio. Ambas vistas (`reports/see/{id}` y `risks/see/{id}`) cuentan con paginación de 10 registros por página y modales dedicados de vista previa rápida.
+5. **Exámenes Auxiliares de Diagnóstico:** Gestión de pruebas de función pulmonar (espirometría basal y con broncodilatador, FEV1, FVC, ratio FEV1/FVC), análisis de laboratorio y fluidos pleurales (ADA, PAP, cultivos, BK), con repositorio fotográfico, tabla radiológica corregida en `/admin/exams/edit/{id}` (`ImagesUploader.vue`) y visor modal detallado de imágenes y trazados (`ExamImageModal.vue`). Historial (`/admin/exams/see/{id}`) paginado (10 registros por página) y modal interactivo de detalle (`PrescriptionDetailModal.vue`).
+6. **Informes Médicos e Informes de Riesgo Quirúrgico:** Emisión de dictámenes clínicos oficiales para empleadores, peritajes o trámites de salud pública, y evaluaciones de riesgo quirúrgico neumológico y cardiovascular preoperatorio. Ambas vistas (`reports/see/{id}` y `risks/see/{id}`) cuentan con paginación de 10 registros por página y modales dedicados (`ReportDetailModal.vue` y `RiskDetailModal.vue`).
 7. **Analítica Epidemiológica y Drill-Down en Tiempo Real:** Tableros estadísticos interactivos desarrollados con Highcharts que visualizan morbilidad respiratoria, Top 15 de diagnósticos, Top 15 de medicamentos, métricas sociodemográficas y desglose mensual interactivo con un clic en el gráfico de producción anual.
-8. **Arquitectura Reactiva con Vue 3 / Pinia / Vite:** Filtros estandarizados, componente Select2 asíncrono (`SearchSelect.vue`) con limitación inteligente de 5 resultados para no sobrecargar el servidor, y 30 stores reactivos para una interacción ultra-fluida.
-9. **Portal Web y Reservas Omnicanal:** Portal web público con artículos de salud respiratoria y motor de solicitud de citas en línea con confirmación vía **WhatsApp Cloud API** y correo electrónico transaccional.
+8. **Arquitectura SPA Híbrida con Vue 3 / Pinia / Vite:** Motor de navegación SPA híbrida (`spa-engine.js`), filtros estandarizados, componente Select2 asíncrono (`SearchSelect.vue`) con limitación inteligente de 5 resultados y **31 stores reactivos de Pinia**.
+9. **Apoyo al Diagnóstico Radiológico con IA (`RADIOLOGY_AI_ENABLED`):** Procesamiento asíncrono en segundo plano (`AnalyzeRadiographJob` en cola dedicada `radiology`) conectado a un microservicio local FastAPI + ONNX Runtime (`ml-service/` en `127.0.0.1:8500`) para detección multi-etiqueta en radiografías de tórax, con validación clínica obligatoria del médico especialista, mapas de calor y almacenamiento privado sin transmisión externa de PHI.
+10. **Control de Versionado Semántico (`ConfigController`):** Módulo administrativo en `/admin/config` para inspección de cambios, registro y trazabilidad de versiones SemVer (`app_versions`).
+11. **Portal Web y Reservas Omnicanal:** Portal web público con artículos de salud respiratoria y motor de solicitud de citas en línea con confirmación vía **WhatsApp Cloud API** y correo electrónico transaccional.
 
 ### 1.3 Perfiles de Usuario y Modelo de Roles (RBAC)
 El sistema implementa el paquete `spatie/laravel-permission` estructurado en una matriz de tres roles institucionales:
@@ -102,23 +106,23 @@ graph TD
     ClientBrowser[Navegador Web / Terminal del Consultorio / Recepción] -->|HTTPS Requests| ReverseProxy[Servidor Web Nginx / Apache]
     
     subgraph Capa de Presentacion y UI Reactiva
-        ReverseProxy --> BladeViews[Vistas Blade / AdminLTE 3 / Bootstrap 4]
+        ReverseProxy --> BladeViews[Vistas Blade / AdminLTE 3 / Bootstrap 4 / SPA Engine]
         BladeViews --> VueApp[Capa Reactiva Vue 3: SFCs .vue compilados por Vite 5]
-        VueApp --> PiniaStores[30 Stores de Estado Global Reactivo: Pinia 4]
+        VueApp --> PiniaStores[31 Stores de Estado Global Reactivo: Pinia 4]
         VueApp --> Select2Comp[SearchSelect.vue: Select2 Asíncrono con Criterio de 5 Elementos]
         VueApp --> ClientPag[Composable useClientPagination: 10 registros por página]
-        VueApp --> Modals[Modales Clínicos: PrescriptionDetailModal, ExamDetailModal, QuickViewModal]
+        VueApp --> Modals[Modales Clínicos: PrescriptionDetailModal, ExamImageModal, ReportDetailModal, RiskDetailModal, QuickViewModal]
         BladeViews --> ClientLibs[Highcharts / SweetAlert2 / DataTables]
     end
 
     subgraph Capa de Enrutamiento y Middleware
         ReverseProxy --> RouteEngine[Laravel Route Engine: routes/web.php]
-        RouteEngine --> MiddlewarePipeline[Pipeline de Seguridad: Auth, CheckPermission, PreventBackHistory, PreventBrowserCache, LogUserActivity]
+        RouteEngine --> MiddlewarePipeline[Pipeline de Seguridad: Auth, CheckPermission, PreventBackHistory, PreventBrowserCache, EnsureRadiologyEnabled, LogUserActivity]
     end
 
     subgraph Capa de Controladores
         MiddlewarePipeline --> CitasCtrl[CitasController: Turnos FIFO, Sala de Espera, Quick Patient]
-        MiddlewarePipeline --> HclControllers[Controladores Clinicos: Histories, Appointments, Exams, Reports, Risks, Statistics]
+        MiddlewarePipeline --> HclControllers[Controladores Clinicos: Histories, Appointments, Exams, Radiology, Reports, Risks, Statistics]
         MiddlewarePipeline --> MaintControllers[Controladores Maestros: Drugs, Categories, Presentations, Diagnostics, Occupations]
         MiddlewarePipeline --> SecControllers[Controladores de Seguridad: Users, Roles, Permissions, Specialties, Config]
         MiddlewarePipeline --> WebControllers[Controladores Publicos: HomePage, Auth, Enterprise, Posts]
@@ -127,13 +131,15 @@ graph TD
     subgraph Capa de Servicios y Logica de Negocio
         HclControllers --> SummaryService[SummaryService: Integracion IA DeepSeek / Kimi]
         HclControllers --> TableViewService[TableViewService: Tablas Dinamicas]
+        HclControllers --> RadiologyQueue[Cola radiology: AnalyzeRadiographJob -> ml-service FastAPI/ONNX 127.0.0.1:8500]
+        SecControllers --> SemVerService[SemanticVersioningService: Control de Versiones]
         HclControllers --> DomPdfEngine[Barryvdh DomPDF: Generador Recetas A4 / A5 con Firma Digital]
         WebControllers --> WhatsAppApi[Netflie WhatsAppCloudApi Engine]
         HclControllers --> ReniecApi[API Decolecta: Consulta RENIEC DNI sincrónica]
     end
 
     subgraph Capa de Persistencia y Base de Datos
-        HclControllers --> EloquentModels[36 Modelos Eloquent: History, Cita, Appointment, Exam, Drug, etc.]
+        HclControllers --> EloquentModels[43 Modelos Eloquent: History, Cita, Appointment, Exam, Radiografia, AppVersion, etc.]
         SecControllers --> SpatieModels[Spatie Permission: Role, Permission, User]
         EloquentModels --> AuditTrait[AuditLogTrait: Trazabilidad Automatica con JSON diff]
         AuditTrait --> DB[(Base de Datos MySQL 8.0+ / MariaDB 10.5+)]
@@ -206,11 +212,13 @@ sequenceDiagram
 | **Lenguaje Core** | PHP | `^8.1` / `8.3.6` | Motor de ejecución del servidor con soporte de tipado estricto y constructor promotion. |
 | **Framework Web** | `laravel/framework` | `^10.10` | Arquitectura MVC, inyección de dependencias, Eloquent ORM, validación y migraciones. |
 | **Framework Frontend Reactivo** | `vue` | `^3.5.43` | Reactividad declarativa, Single File Components (`.vue`), Composition API y `<script setup>`. |
-| **Gestión de Estado Reactivo** | `pinia` | `^4.0.3` | Tienda de estado global y modular con 30 stores reactivos para cada dominio del sistema. |
+| **Enrutamiento SPA Cliente** | `vue-router` / `spa-engine.js` | `^4.6.4` | Navegación SPA híbrida sin recargas completas conservando cabecera, barra lateral y pie de página. |
+| **Gestión de Estado Reactivo** | `pinia` | `^4.0.3` | Tienda de estado global y modular con 31 stores reactivos para cada dominio del sistema. |
 | **Empaquetador y Bundler** | `vite` | `^5.0.0` | Servidor de compilación ultrarrápido con Hot Module Replacement (HMR) y generación de assets. |
 | **Plugin Vue para Vite** | `@vitejs/plugin-vue` | `^6.0.10` | Compilación y transformación de SFCs de Vue en el pipeline de Vite. |
 | **Integración Laravel-Vite** | `laravel-vite-plugin`| `^1.0.0` | Directivas Blade `@vite` para enlace y resolución automática de manifiesto de chunks. |
 | **Cliente HTTP Frontend** | `axios` | `^1.20.0` | Cliente asíncrono para peticiones REST a controladores con manejo de CSRF token. |
+| **Microservicio IA Radiología (Opcional)** | Python / `FastAPI` / `onnxruntime` | `3.12` / `0.115.5` / `1.20.1` | Inferencia local en CPU para radiografías de tórax (`ml-service/`), Pillow y `pydicom` en `127.0.0.1:8500`. |
 | **Generador PDF** | `barryvdh/laravel-dompdf` | `^3.1` | Renderizado de documentos clínicos y recetas médicas duales (A4 / A5) con firma digital. |
 | **Gestión de Permisos** | `spatie/laravel-permission` | `^6.21` | Implementación de RBAC en rutas, vistas y controladores con interfaz dual-panel. |
 | **Copias de Seguridad** | `spatie/laravel-backup` | `^8.8` | Respaldo periódico programado de la base de datos y archivos multimedia de exámenes. |
@@ -224,14 +232,14 @@ sequenceDiagram
 
 ### 2.4 Arquitectura Frontend Reactiva (Vue 3, Pinia y Vite)
 
-El sistema ha evolucionado hacia un modelo híbrido en el que las vistas del servidor (Blade / AdminLTE 3) albergan componentes reactivos desarrollados en **Vue 3** y compilados a través de **Vite 5**:
+El sistema implementa una arquitectura **SPA Híbrida** sobre vistas Blade / AdminLTE 3 impulsada por el motor [`resources/js/spa-engine.js`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/resources/js/spa-engine.js), donde los módulos reactivos desarrollados en **Vue 3** y compilados con **Vite 5** se montan dinámicamente sin perder la persistencia de la barra lateral ni la cabecera:
 
 #### 1. Configuración Modular de Vite (`vite.config.js`)
-En lugar de un bundle monolítico, el archivo `vite.config.js` expone **29 puntos de entrada modulares** (`resources/js/modules/*.js`), permitiendo la carga condicional de JavaScript exclusivamente en las vistas donde se requiere (ej. `specialties.js`, `appointments-see.js`, `dashboard.js`, `quickview.js`, etc.).
+En lugar de un bundle monolítico, el archivo `vite.config.js` expone **30 puntos de entrada modulares** (`resources/js/modules/*.js`), permitiendo la carga condicional de JavaScript exclusivamente en las vistas donde se requiere (ej. `specialties.js`, `appointments-see.js`, `exam-form.js`, `config.js`, `dashboard.js`, `quickview.js`, etc.).
 
 #### 2. Gestión de Estado con Pinia (`resources/js/stores/`)
-Se implementan **30 stores de Pinia** que desacoplan la lógica de presentación del consumo de datos:
-- Manejo reactivo de loading (`loading`, `submitting`), paginación (`currentPage`, `pageSize`, `total`), términos de búsqueda y filtros.
+Se implementan **31 stores de Pinia** que desacoplan la lógica de presentación del consumo de datos:
+- Manejo reactivo de loading (`loading`, `submitting`), paginación (`currentPage`, `pageSize`, `total`), términos de búsqueda, estado de imágenes (`examFormStore.js`) y control de versiones (`configStore.js`).
 - Acciones asíncronas para consumo de endpoints REST con Axios y propagación automática de cambios al DOM.
 
 #### 3. Componente Select2 Asíncrono Reutilizable (`SearchSelect.vue`)
@@ -245,12 +253,13 @@ Se implementan **30 stores de Pinia** que desacoplan la lógica de presentación
 - `useHighcharts.js`: Abstrae la inicialización reactiva y redimensionamiento de gráficos epidemiológicos.
 - `useTipoAtencionModal.js`: Gestiona el diálogo interactivo de cambio de tipo de atención (`Nuevo`, `Control`, `Continuador`).
 
-#### 5. Modales Clínicos Especializados
-- `PrescriptionDetailModal.vue`: Modal reactivo para visualización detallada de diagnósticos CIE-10 y posología de medicamentos en controles.
-- `ExamDetailModal.vue`: Inspección de detalles de examen auxiliar, trazados y hallazgos.
-- `ReportPreviewModal.vue`: Vista previa rápida de informes médicos.
-- `RiskPreviewModal.vue`: Vista previa rápida de informes de riesgo quirúrgico.
-- `QuickViewModal.vue`: Expediente rápido multisección en `/admin/home` y tablas de pacientes, con botones de acción interactivos ("Receta", "Ver", "Imprimir").
+#### 5. Modales Clínicos y Administrativos Especializados
+- `PrescriptionDetailModal.vue`: Modal reactivo para visualización detallada de diagnósticos CIE-10 y posología de medicamentos en controles y exámenes.
+- `ExamImageModal.vue`: Modal dedicado para la visualización ampliable (zoom) y detalle completo de imágenes radiológicas desde `/admin/exams/edit/{id}` (con validación de existencia física y fallback controlado).
+- `ReportDetailModal.vue`: Modal interactivo de detalle para informes médicos.
+- `RiskDetailModal.vue`: Modal interactivo de detalle para informes de riesgo quirúrgico.
+- `QuickViewModal.vue`: Expediente rápido multisección en `/admin/home` y tablas de pacientes, con botones de acción interactivos ("Receta", "Ver Examen", "Imprimir").
+- `NewVersionModal.vue` y `VersionDetailModal.vue`: Modales de detección de cambios Git, generación e inspección de versiones SemVer en `/admin/config`.
 
 ---
 
@@ -368,7 +377,7 @@ El sistema implementa el trait [`app/Traits/AuditLogTrait.php`](file:///media/ge
 - **Modelos:** `Appointment` (tabla `controles`), `DiagnosticAppointment`, `MedicationAppointment`, `Enterprise`
 - **Validador:** [`app/Http/Requests/AppointmentValidate.php`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/app/Http/Requests/AppointmentValidate.php)
 - **Servicio:** [`app/Services/TableViewService.php`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/app/Services/TableViewService.php)
-- **Componentes Vue:** [`AppointmentsSeeTable.vue`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/resources/js/components/appointments/AppointmentsSeeTable.vue), [`PrescriptionDetailModal.vue`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/resources/js/components/shared/PrescriptionDetailModal.vue)
+- **Componentes Vue:** [`AppointmentsSee.vue`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/resources/js/components/appointments/AppointmentsSee.vue), [`PrescriptionDetailModal.vue`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/resources/js/components/shared/PrescriptionDetailModal.vue)
 
 #### Funcionalidades y Acciones
 1. `index()` / `see(History $hc)`: Panel de visualización de consultas y controles asociados a un paciente (`/admin/appointments/see/{hc}`).
@@ -390,16 +399,17 @@ El sistema implementa el trait [`app/Traits/AuditLogTrait.php`](file:///media/ge
 - **Controlador:** [`app/Http/Controllers/hcl/ExamsController.php`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/app/Http/Controllers/hcl/ExamsController.php)
 - **Modelos:** `Exam`, `ExamType`, `DiagnosticExam`, `MedicationExam`, `Imagen`
 - **Validador:** [`app/Http/Requests/ExamValidate.php`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/app/Http/Requests/ExamValidate.php)
-- **Componentes Vue:** [`ExamsSeeTable.vue`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/resources/js/components/exams/ExamsSeeTable.vue), [`ExamDetailModal.vue`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/resources/js/components/exams/ExamDetailModal.vue)
+- **Componentes Vue:** [`ExamsSee.vue`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/resources/js/components/exams/ExamsSee.vue), [`ExamForm.vue`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/resources/js/components/exams/ExamForm.vue), [`ImagesUploader.vue`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/resources/js/components/exams/ImagesUploader.vue), [`ExamImageModal.vue`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/resources/js/components/exams/ExamImageModal.vue), [`PrescriptionDetailModal.vue`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/resources/js/components/shared/PrescriptionDetailModal.vue)
 
 #### Funcionalidades y Acciones
 1. `index()` / `see(History $hc)`: Listado cronológico de exámenes auxiliares realizados al paciente (`/admin/exams/see/{hc}`).
    - **Paginación en Cliente (10 registros por página):** Implementada con `useClientPagination.js`.
-   - **Modal Interactivo de Detalle de Examen (`ExamDetailModal.vue`):** Despliega parámetros del examen, diagnósticos, medicación y galería de imágenes médicas y trazados espirométricos.
+   - **Modal Interactivo de Detalle (`PrescriptionDetailModal.vue`):** Despliega diagnósticos CIE-10, medicación y acceso directo a formatos PDF A4/A5.
 2. `add(History $hc)` / `edit(Exam $ex)`: Registro de funciones vitales completas, examen físico general, paneles laboratoriales, fluidos pleurales (ADA, PAP, cultivos) y parámetros espirométricos (FEV1, FVC, FEV1/FVC basal y post-BD).
-3. `store(ExamValidate $request)`: Guarda el examen, asocia diagnósticos CIE-10, fármacos administrados y procesa la carga múltiple de imágenes médicas (`imagenes`) almacenadas en `storage/app/public/exams/`.
+   - **Tabla y Visor Modal de Imágenes Radiológicas (`/admin/exams/edit/{ex}`):** `edit.blade.php` e `ImageResource` validan la existencia física de cada archivo en el disco `public` y resuelven su URL relativa al host activo mediante `asset('storage/...')`. En `ImagesUploader.vue`, cada imagen muestra su miniatura (o indicador seguro cuando el archivo no existe en disco), fecha de examen y botón **Ver**, abriendo `ExamImageModal.vue` con vista ampliable (zoom), nombre de archivo, fecha del examen, fecha de carga y estado físico.
+3. `store(ExamValidate $request)`: Guarda el examen, asocia diagnósticos CIE-10, fármacos administrados y procesa la carga múltiple de imágenes médicas (`imagenes`) almacenadas en `storage/app/public/img/pacientes/{dni}`. Tras `DB::commit()`, invoca `queueRadiologyAnalysis(Exam $exam)` en modo no bloqueante (`try/catch`) si `RADIOLOGY_AI_ENABLED=true`.
 4. `viewDetail(Exam $ex)`: Retorna el detalle clínico del examen mediante JSON.
-5. `viewExamImage(Imagen $image)` / `listOfImagesByExam(Exam $ex)`: Consulta de trazados espirométricos y radiografías para el visor de imágenes integrado.
+5. `viewExamImage(Imagen $image)` / `listOfImagesByExam(Exam $ex)`: Consulta metadatos (`ImageResource`), estado de existencia en disco y listado de radiografías para el visor modal.
 6. `printPrescription(Exam $ex, string $format = 'a5')`: Emisión de receta o constancia de examen auxiliar en PDF (A4 / A5).
 7. `destroy(Exam $ex)` / `destroyExamImage(Imagen $ix)`: Eliminación lógica del examen o desvinculación individual de imágenes diagnósticas.
 
@@ -409,12 +419,12 @@ El sistema implementa el trait [`app/Traits/AuditLogTrait.php`](file:///media/ge
 - **Controlador:** [`app/Http/Controllers/hcl/ReportsController.php`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/app/Http/Controllers/hcl/ReportsController.php)
 - **Modelos:** `Report` (tabla `historia_informe`), `DiagnosticReport`, `History`
 - **Validador:** [`app/Http/Requests/ReportValidate.php`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/app/Http/Requests/ReportValidate.php)
-- **Componentes Vue:** [`ReportsSeeTable.vue`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/resources/js/components/reports/ReportsSeeTable.vue), [`ReportPreviewModal.vue`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/resources/js/components/reports/ReportPreviewModal.vue)
+- **Componentes Vue:** [`ReportsSee.vue`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/resources/js/components/reports/ReportsSee.vue), [`ReportDetailModal.vue`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/resources/js/components/reports/ReportDetailModal.vue)
 
 #### Funcionalidades y Acciones
 1. `index()` / `see(History $hc)`: Historial de informes médicos emitidos al paciente (`/admin/reports/see/{hc}`).
    - **Paginación en Cliente (10 registros por página):** Gestionada reactivamente con `useClientPagination.js`.
-   - **Modal de Vista Previa de Informe (`ReportPreviewModal.vue`):** Despliega el resumen estructurado del dictamen antes de imprimir.
+   - **Modal de Detalle de Informe (`ReportDetailModal.vue`):** Despliega el resumen estructurado del dictamen antes de imprimir.
 2. `add(History $hc)` / `edit(Report $rp)`: Formulario estructurado para emisión de dictámenes: antecedentes, historia de la enfermedad actual, examen físico, exámenes complementarios, correlación diagnóstica CIE-10, tratamiento y sugerencias.
 3. `store(ReportValidate $request)`: Persistencia transaccional del informe y sus diagnósticos vinculados.
 4. `listReports(History $hc)`: Invoca el procedimiento almacenado `PA_getReportsByMedicalHistory`.
@@ -427,12 +437,12 @@ El sistema implementa el trait [`app/Traits/AuditLogTrait.php`](file:///media/ge
 - **Controlador:** [`app/Http/Controllers/hcl/RisksController.php`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/app/Http/Controllers/hcl/RisksController.php)
 - **Modelos:** `Risk` (tabla `historia_riesgo`), `History`
 - **Validador:** [`app/Http/Requests/RiskValidate.php`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/app/Http/Requests/RiskValidate.php)
-- **Componentes Vue:** [`RisksSeeTable.vue`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/resources/js/components/risks/RisksSeeTable.vue), [`RiskPreviewModal.vue`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/resources/js/components/risks/RiskPreviewModal.vue)
+- **Componentes Vue:** [`RisksSee.vue`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/resources/js/components/risks/RisksSee.vue), [`RiskDetailModal.vue`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/resources/js/components/risks/RiskDetailModal.vue)
 
 #### Funcionalidades y Acciones
 1. `index()` / `see(History $hc)`: Listado de evaluaciones preoperatorias registradas (`/admin/risks/see/{hc}`).
    - **Paginación en Cliente (10 registros por página):** Gestionada reactivamente con `useClientPagination.js`.
-   - **Modal de Vista Previa de Riesgo Quirúrgico (`RiskPreviewModal.vue`):** Permite inspeccionar la estratificación de riesgo, parámetros ventilatorios y recomendaciones perioperatorias.
+   - **Modal de Detalle de Riesgo Quirúrgico (`RiskDetailModal.vue`):** Permite inspeccionar la estratificación de riesgo, parámetros ventilatorios y recomendaciones perioperatorias.
 2. `add(History $hc)` / `edit(Risk $rk)`: Formulario de valoración prequirúrgica: motivo de intervención, antecedentes cardiorrespiratorios, examen físico segmentario, pruebas de espirometría/gases arteriales, estratificación de riesgo neumológico (Bajo, Moderado, Alto) y recomendaciones anestésicas perioperatorias.
 3. `store(RiskValidate $request)`: Guarda o actualiza la evaluación de riesgo.
 4. `listRisks(History $hc)`: Invoca el procedimiento `PA_getRisksByMedicalHistory`.
@@ -529,6 +539,37 @@ El sistema implementa el trait [`app/Traits/AuditLogTrait.php`](file:///media/ge
 
 ---
 
+### 4.12 Módulo Clínico: Radiología con IA de Apoyo al Diagnóstico (`RadiologyController` y `ml-service/`)
+- **Controlador Laravel:** [`app/Http/Controllers/hcl/RadiologyController.php`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/app/Http/Controllers/hcl/RadiologyController.php)
+- **Configuración y Cola:** [`config/radiology.php`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/config/radiology.php), [`config/queue.php`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/config/queue.php) (conexión dedicada `radiology`), [`config/filesystems.php`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/config/filesystems.php) (disco privado `radiology`)
+- **Middleware:** [`app/Http/Middleware/EnsureRadiologyEnabled.php`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/app/Http/Middleware/EnsureRadiologyEnabled.php)
+- **Job y Servicios:** [`app/Jobs/AnalyzeRadiographJob.php`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/app/Jobs/AnalyzeRadiographJob.php), [`ExamRadiographRegistrar.php`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/app/Services/Radiology/ExamRadiographRegistrar.php), [`GuzzleRadiologyAiClient.php`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/app/Services/Radiology/GuzzleRadiologyAiClient.php), [`MockRadiologyAiClient.php`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/app/Services/Radiology/MockRadiologyAiClient.php)
+- **Modelos:** `Radiografia`, `RadiografiaAnalisis`, `RadiografiaRevision`, `RadiografiaModelo`, `RadiografiaLoteIngesta`, `RadiografiaDatasetItem`
+- **Microservicio Python:** [`ml-service/`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/ml-service) (`FastAPI`, `onnxruntime` CPU, `Pillow`, `pydicom`)
+
+#### Principios de Diseño y Seguridad Clínica
+1. **Apoyo al Diagnóstico (No Diagnóstico Autónomo):** El servicio de IA produce probabilidades multi-etiqueta (`consolidacion`, `nodulo_masa`, `cavitacion`, `derrame_pleural`, `neumo_torax`, `cardiomegalia`, `normal`) junto con un score de calidad; el médico especialista siempre realiza la revisión y validación final (`aprobada`, `rechazada` o `corregida`).
+2. **Feature Flag (`RADIOLOGY_AI_ENABLED`):** Cuando es `false`, todas las rutas `/admin/radiology/*` responden `404` vía `EnsureRadiologyEnabled` y `ExamsController@store` omite el módulo sin impacto alguno.
+3. **Desacoplamiento y Tolerancia a Fallos:** El registro del examen nunca depende del servicio de IA. `ExamRadiographRegistrar` registra las imágenes elegibles post-commit y despacha `AnalyzeRadiographJob` (`afterCommit = true`, `tries = 3`, backoff `[30, 120, 300]`, timeout `120s`) en la cola `radiology`.
+4. **Privacidad de Datos Clínicos (Zero External PHI):** El microservicio `ml-service/` escucha únicamente en `127.0.0.1:8500`, exige la cabecera `X-Service-Secret`, no persiste archivos de pacientes ni escribe PHI en logs, verifica la integridad de los pesos `.onnx` mediante SHA-256 (`models/registry.json`) e incluye `Dockerfile` y unidad systemd (`neumo-radiology.service`). Las imágenes y mapas de calor se transmiten desde Laravel mediante streaming autenticado con cabeceras `Cache-Control: private, no-store, no-cache, must-revalidate` y `X-Content-Type-Options: nosniff`.
+5. **Control de Acceso Granular (RBAC):** Seeder [`RadiologyPermissionsSeeder`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/database/seeders/RadiologyPermissionsSeeder.php) con 5 permisos: `radiografias`, `radiografia_ver`, `radiografia_analizar`, `radiografia_validar` y `radiografia_ingesta` (el rol `asistente` queda restringido a `radiografias` y `radiografia_ver`).
+
+---
+
+### 4.13 Módulo de Configuración y Versionado Semántico (`ConfigController`)
+- **Controlador:** [`app/Http/Controllers/security/ConfigController.php`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/app/Http/Controllers/security/ConfigController.php)
+- **Modelo y Servicio:** [`app/Models/AppVersion.php`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/app/Models/AppVersion.php), [`app/Services/SemanticVersioningService.php`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/app/Services/SemanticVersioningService.php)
+- **Validador:** [`app/Http/Requests/StoreVersionValidate.php`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/app/Http/Requests/StoreVersionValidate.php)
+- **Componentes Vue:** [`ConfigIndex.vue`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/resources/js/components/config/ConfigIndex.vue), [`VersionTable.vue`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/resources/js/components/config/VersionTable.vue), [`NewVersionModal.vue`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/resources/js/components/config/NewVersionModal.vue), [`VersionDetailModal.vue`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/resources/js/components/config/VersionDetailModal.vue)
+
+#### Funcionalidades y Acciones
+1. `index()`: Panel SPA de administración de versiones en `/admin/config`, hidratado con permisos, versión actual (`AppVersion::latestVersion()`) y último release registrado.
+2. `list(Request $request)`: Listado paginado y filtrable por tipo (`MAJOR`, `MINOR`, `PATCH`) o término de búsqueda.
+3. `detect()`: Analiza automáticamente commits y cambios recientes en el repositorio Git para sugerir el siguiente incremento SemVer y generar el resumen de cambios.
+4. `generate(StoreVersionValidate $request)` / `show($id)` / `destroy($id)`: Registra, inspecciona o elimina versiones en la tabla `app_versions` vinculadas al usuario creador y commit hash, reflejando la versión activa en el pie de página (`footer.blade.php`).
+
+---
+
 ## 5. Servicios Especializados, Helpers y Validadores
 
 ### 5.1 Integración RENIEC (Consulta DNI en Vivo)
@@ -562,7 +603,7 @@ Implementado en `AppointmentsController@printPrescription`:
   - `isRemoteEnabled`: `false` (Previene ataques de Server-Side Request Forgery - SSRF vía inclusión de recursos remotos en plantillas).
   - `chroot`: Restringido al directorio raíz del proyecto mediante `realpath(base_path())`.
 
-### 5.5 Catálogo Exhaustivo de Form Requests (23 Validadores)
+### 5.5 Catálogo Exhaustivo de Form Requests (27 Validadores)
 
 | Form Request | Ubicación | Reglas y Campos Clave Validados |
 | :--- | :--- | :--- |
@@ -581,12 +622,16 @@ Implementado en `AppointmentsController@printPrescription`:
 | `PresentationValidate` | `app/Http/Requests/PresentationValidate.php` | Valida denominación de presentación farmacéutica. |
 | `ProfileUpdateValidate` | `app/Http/Requests/ProfileUpdateValidate.php` | Valida nombre, biografía, CMP, RNE, archivo de avatar y archivo de firma digital. |
 | `QuickPatientValidate` | `app/Http/Requests/QuickPatientValidate.php` | Valida DNI, nombres, fecha de nacimiento, sexo, teléfono, fecha y hora de cita para registro express. |
+| `RadiografiaValidarValidate` | `app/Http/Requests/RadiografiaValidarValidate.php` | Valida acción del especialista (`aprobada`/`rechazada`/`corregida`), comentario, diagnóstico CIE-10 y marcado para dataset. |
+| `RadiologyIndexValidate` | `app/Http/Requests/RadiologyIndexValidate.php` | Valida filtros de búsqueda y parámetros de paginación en el panel de radiología. |
 | `ReportValidate` | `app/Http/Requests/ReportValidate.php` | Valida anamnesis, examen físico, conclusiones y diagnósticos de informes clínicos. |
 | `RescheduleValidate` | `app/Http/Requests/RescheduleValidate.php` | Valida fecha de destino futura o actual y formato de hora para reagendamiento de citas. |
 | `ReservationValidate` | `app/Http/Requests/ReservationValidate.php` | Valida nombre, teléfono, correo y fecha de reserva desde la web pública. |
 | `ResetPasswordValidate`| `app/Http/Requests/ResetPasswordValidate.php` | Valida longitud mínima (6 caracteres) y confirmación de nueva contraseña. |
 | `RiskValidate` | `app/Http/Requests/RiskValidate.php` | Valida motivo quirúrgico, examen físico, riesgo neumológico y sugerencias perioperatorias. |
+| `RoleValidate` | `app/Http/Requests/RoleValidate.php` | Valida nombre único de rol institucional en Spatie Permission. |
 | `SpecialtyValidate` | `app/Http/Requests/SpecialtyValidate.php` | Valida denominación de la especialidad médica. |
+| `StoreVersionValidate` | `app/Http/Requests/StoreVersionValidate.php` | Valida versión SemVer, tipo (`MAJOR`/`MINOR`/`PATCH`), resumen y notas de lanzamiento. |
 | `SubmoduleValidate` | `app/Http/Requests/SubmoduleValidate.php` | Valida nombre, ruta y módulo padre de submódulos. |
 | `UserValidate` | `app/Http/Requests/UserValidate.php` | Valida nombre de usuario, correo único, contraseña, rol y especialidad. |
 
@@ -594,15 +639,19 @@ Implementado en `AppointmentsController@printPrescription`:
 - `CategoryResource`: Transformación estructurada de categorías farmacológicas.
 - `DiagnosticResource`: Formateo de diagnósticos CIE-10 para respuestas AJAX.
 - `DrugResource`: Presentación de vademécum activo.
-- `ImageResource`: Metadatos y URL de imágenes médicas para el visor modal.
+- `ImageResource`: Metadatos, bandera de existencia física (`exists`), nombre de archivo (`file_name`) y URL relativa al host activo (`asset('storage/...')`) para el visor modal.
 - `OccupationResource`: Formateo de oficios CIUO.
 - `PresentationResource`: Presentación de formatos de medicamentos.
+- `RadiografiaResource`: Datos de radiografía, URL de streaming privado autenticada, estado IA y análisis cargado.
+- `RadiografiaAnalisisResource`: Hallazgos multi-etiqueta, calidad de imagen, modelo usado, validador y revisiones.
+- `RadiografiaRevisionResource`: Historial de revisiones del especialista sobre análisis de IA.
+- `RadiologyPatientResource`: Resumen por paciente con conteos agregados (`withCount`) de radiografías pendientes, completadas, fallidas, omitidas y por revisar.
 
 ---
 
-## 6. Diccionario de Datos y Modelos Eloquent (36 Entidades)
+## 6. Diccionario de Datos y Modelos Eloquent (43 Entidades)
 
-El sistema opera con **36 modelos Eloquent activos** en [`app/Models/`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/app/Models):
+El sistema opera con **43 modelos Eloquent activos** en [`app/Models/`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/app/Models):
 
 | # | Modelo | Tabla | Clave Primaria | Rasgos (Traits) | Relaciones Principales | Descripción Funcional |
 | :-: | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -642,6 +691,13 @@ El sistema opera con **36 modelos Eloquent activos** en [`app/Models/`](file:///
 | 34 | `UbigeoDistrict` | `ubigeo_distrito` | `id` | — | `hasMany(History)` | Distritos de la división político-administrativa del Perú (6 dígitos). |
 | 35 | `User` | `users` | `id` | HasApiTokens, HasRoles, SoftDeletes, AuditLogTrait | `hasOne(Specialty)`, `hasOne(UserLastLogin)` | Cuentas de acceso, credenciales CMP/RNE y firma digitalizada. |
 | 36 | `UserLastLogin` | `user_last_login` | `id` | — | `belongsTo(User)` | Registro de auditoría con la última fecha de login e IP por usuario. |
+| 37 | `AppVersion` | `app_versions` | `id` | — | `belongsTo(User, 'created_by')` | Control de versiones SemVer (`MAJOR`, `MINOR`, `PATCH`) con métricas de cambios y commit hash. |
+| 38 | `Radiografia` | `radiografias` | `id` | HasFactory, SoftDeletes, AuditLogTrait | `belongsTo(Exam)`, `belongsTo(Imagen)`, `belongsTo(History)`, `hasOne(RadiografiaAnalisis)` | Registro de estudio radiológico vinculado al examen, disco, hash SHA-256 y estado IA. |
+| 39 | `RadiografiaAnalisis` | `radiografia_analisis` | `id` | HasFactory, SoftDeletes, AuditLogTrait | `belongsTo(Radiografia)`, `belongsTo(RadiografiaModelo)`, `belongsTo(User, 'validador_id')`, `hasMany(RadiografiaRevision)` | Hallazgos multi-etiqueta, score de calidad, confianza y estado de validación médica. |
+| 40 | `RadiografiaRevision` | `radiografia_revisiones` | `id` | HasFactory, SoftDeletes, AuditLogTrait | `belongsTo(RadiografiaAnalisis)`, `belongsTo(User)`, `belongsTo(Diagnostic)` | Bitácora de validaciones, correcciones o reenvíos hechos por el especialista. |
+| 41 | `RadiografiaModelo` | `radiografia_modelos` | `id` | HasFactory | `hasMany(RadiografiaAnalisis)` | Catálogo de versiones de modelos ONNX y su arquitectura/estado activo. |
+| 42 | `RadiografiaLoteIngesta` | `radiografia_lotes_ingesta` | `id` | HasFactory, SoftDeletes, AuditLogTrait | `belongsTo(User)`, `hasMany(Radiografia)` | Lotes de ingesta radiológica para carga y trazabilidad estructurada. |
+| 43 | `RadiografiaDatasetItem` | `radiografia_dataset_items` | `id` | HasFactory, SoftDeletes, AuditLogTrait | `belongsTo(Radiografia)`, `belongsTo(RadiografiaAnalisis)` | Casos etiquetados por especialistas para curación de dataset de reentrenamiento. |
 
 ---
 
@@ -684,7 +740,7 @@ Definidas en la migración `2026_09_03_090013_create_report_views.php`:
 
 ---
 
-## 8. Matriz Integral de Rutas del Sistema (85+ Rutas)
+## 8. Matriz Integral de Rutas del Sistema (100+ Rutas)
 
 A continuación se documentan las rutas activas registradas en [`routes/web.php`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/routes/web.php):
 
@@ -861,6 +917,19 @@ A continuación se documentan las rutas activas registradas en [`routes/web.php`
 | `GET` | `/admin/dashboard/historiesByBloodingGroup`| — | `StatisticsController@getHistoriesByBloodingGroup`| `auth`, `prevent.back`| `permission:reportes` |
 | `GET` | `/admin/dashboard/historiesByDegreeIntruction`| — | `StatisticsController@getHistoriesByDegreeIntruction`| `auth`, `prevent.back`| `permission:reportes` |
 | `GET` | `/admin/dashboard/historiesByMaritalStatus`| — | `StatisticsController@getHistoriesByMaritalStatus`| `auth`, `prevent.back`| `permission:reportes` |
+| `GET` | `/admin/config` | `security.config` | `ConfigController@index` | `auth`, `prevent.back` | `role:administrador`, `perm:seguridad`, `perm:configuracion` |
+| `GET/POST`| `/admin/config/list` | `security.config.list` | `ConfigController@list` | `auth`, `prevent.back` | `role:administrador`, `perm:seguridad`, `perm:configuracion` |
+| `GET` | `/admin/config/detect` | `security.config.detect` | `ConfigController@detect` | `auth`, `prevent.back` | `role:administrador`, `perm:seguridad`, `perm:configuracion` |
+| `POST` | `/admin/config/generate` | `security.config.generate` | `ConfigController@generate` | `auth`, `prevent.back` | `role:administrador`, `perm:seguridad`, `perm:configuracion` |
+| `GET` | `/admin/config/{id}` | `security.config.show` | `ConfigController@show` | `auth`, `prevent.back` | `role:administrador`, `perm:seguridad`, `perm:configuracion` |
+| `DELETE`| `/admin/config/{id}` | `security.config.destroy` | `ConfigController@destroy` | `auth`, `prevent.back` | `role:administrador`, `perm:seguridad`, `perm:configuracion` |
+| `GET` | `/admin/radiology/patients` | `radiology.patients.index` | `RadiologyController@index` | `auth`, `prevent.back`, `EnsureRadiologyEnabled` | `permission:radiografias` |
+| `GET` | `/admin/radiology/patients/{history}` | `radiology.patients.show` | `RadiologyController@show` | `auth`, `prevent.back`, `EnsureRadiologyEnabled` | `permission:radiografia_ver` |
+| `GET` | `/admin/radiology/radiographs/{radiografia}/image` | `radiology.radiographs.image` | `RadiologyController@stream` | `auth`, `prevent.back`, `EnsureRadiologyEnabled` | `permission:radiografia_ver` |
+| `GET` | `/admin/radiology/radiographs/{radiografia}/heatmap` | `radiology.radiographs.heatmap` | `RadiologyController@heatmap` | `auth`, `prevent.back`, `EnsureRadiologyEnabled` | `permission:radiografia_analizar` |
+| `GET` | `/admin/radiology/radiographs/{radiografia}/analysis` | `radiology.radiographs.analysis` | `RadiologyController@analisis` | `auth`, `prevent.back`, `EnsureRadiologyEnabled` | `permission:radiografia_analizar` |
+| `POST` | `/admin/radiology/radiographs/{radiografia}/reanalyze` | `radiology.radiographs.reanalyze` | `RadiologyController@reanalizar` | `auth`, `prevent.back`, `EnsureRadiologyEnabled` | `permission:radiografia_analizar` |
+| `POST` | `/admin/radiology/analyses/{analisis}/reviews` | `radiology.analyses.reviews.store` | `RadiologyController@revisar` | `auth`, `prevent.back`, `EnsureRadiologyEnabled` | `permission:radiografia_validar` |
 
 ---
 
@@ -910,6 +979,19 @@ WHATSAPP_ACCESS_TOKEN=EAAG...token_larga_duracion
 # Integraciones de Inteligencia Artificial (SummaryService)
 DEEPSEEK_API_KEY=sk-deepseek-...
 KIMI_API_KEY=kimi-...
+
+# Módulo de Radiología con IA (Apoyo al Diagnóstico)
+RADIOLOGY_AI_ENABLED=false
+RADIOLOGY_AI_DRIVER=http
+RADIOLOGY_AI_SERVICE_URL=http://127.0.0.1:8500
+RADIOLOGY_AI_SERVICE_SECRET=secreto_compartido_interno
+RADIOLOGY_AI_TIMEOUT=60
+RADIOLOGY_AI_CONNECT_TIMEOUT=5
+RADIOLOGY_MAX_FILE_SIZE_KB=20480
+RADIOLOGY_QUEUE_CONNECTION=radiology
+RADIOLOGY_QUEUE_RETRY_AFTER=210
+RADIOLOGY_JOB_QUEUE=radiology
+RADIOLOGY_JOB_TIMEOUT=120
 ```
 
 ### 9.2 Política y Automatización de Respaldos de Base de Datos
@@ -956,7 +1038,21 @@ npm run dev
 
 ## 10. Historial de Versiones y Control de Cambios (SemVer)
 
-El proyecto adopta **Semantic Versioning 2.0.0** (`MAJOR.MINOR.PATCH`). A continuación se detallan las versiones liberadas y su alcance funcional:
+El proyecto adopta **Semantic Versioning 2.0.0** (`MAJOR.MINOR.PATCH`). A continuación se detallan las versiones registradas y los hitos recientes de la plataforma:
+
+### Versión 3.3.2 (2026-10-22) + Evolución Posterior en `main` (Noviembre–Diciembre 2026)
+
+1. **Módulo de Configuración y Versionado Semántico (`ConfigController`, `v3.3.0` → `v3.3.2`):**
+   - Incorporación de la tabla `app_versions`, el modelo `AppVersion`, el servicio `SemanticVersioningService` y la interfaz Vue `ConfigIndex.vue` / `VersionTable.vue` / `NewVersionModal.vue` / `VersionDetailModal.vue` bajo `/admin/config`.
+   - Rediseño de plantillas PDF (A4/A5) para recetas médicas e informes clínicos.
+2. **Módulo de Radiología con IA de Apoyo al Diagnóstico (Backend + `ml-service/`):**
+   - Implementación integral bajo feature flag `RADIOLOGY_AI_ENABLED` en `config/radiology.php` y middleware `EnsureRadiologyEnabled`.
+   - 6 nuevas tablas (`radiografias`, `radiografia_analisis`, `radiografia_revisiones`, `radiografia_modelos`, `radiografia_lotes_ingesta`, `radiografia_dataset_items`) con `SoftDeletes`, `AuditLogTrait` y permisos Spatie (`RadiologyPermissionsSeeder`).
+   - Hook post-commit no bloqueante en `ExamsController@store` + procesamiento asíncrono mediante `AnalyzeRadiographJob` sobre la conexión dedicada `radiology`.
+   - Microservicio interno en `ml-service/` (Python 3.12 / FastAPI / `onnxruntime` CPU / Pillow / `pydicom`), ligado a `127.0.0.1:8500` con `X-Service-Secret`, validación por magic bytes, puerta de calidad, verificación SHA-256 del modelo `.onnx`, `Dockerfile`, unidad systemd (`neumo-radiology.service`) y pruebas con imágenes sintéticas.
+3. **Corrección y Visor Modal de Imágenes Radiológicas en `/admin/exams/edit/{id}`:**
+   - Corrección de URLs de imágenes en `edit.blade.php` e `ImageResource.php` verificando existencia física en disco `public` y resolviendo URLs compatibles con el host activo (`asset('storage/...')`), más corrección de creación de directorio en disco `public` en `ExamsController::uploadImage`.
+   - Creación de `ExamImageModal.vue` y actualización de `ImagesUploader.vue` y `examFormStore.js` para previsualización segura (con placeholder si el archivo falta en disco) e inspección ampliada con detalles en modal.
 
 ### Versión 3.3.0 (2026-10-20) — Release Asistencial y Frontend Reactivo Avanzado
 
@@ -975,10 +1071,9 @@ Partiendo de la versión base `3.2.0`, esta entrega incorpora mejoras sustancial
      - `/admin/risks/see/{id}` (Informes de riesgo quirúrgico)
    - Controles de navegación responsivos, conteo dinámico de elementos y transición instantánea sin recarga de página.
 3. **Modales Clínicos de Detalle y Previsualización Rápida:**
-   - `PrescriptionDetailModal.vue`: Modal para visualizar diagnósticos y prescripciones farmacológicas detalladas de controles previos.
-   - `ExamDetailModal.vue`: Modal para consultar diagnósticos, medicación aplicada e imágenes adjuntas del examen auxiliar.
-   - `ReportPreviewModal.vue`: Modal de previsualización de informes médicos certificados.
-   - `RiskPreviewModal.vue`: Modal de previsualización de informes de riesgo quirúrgico preoperatorio.
+   - `PrescriptionDetailModal.vue`: Modal para visualizar diagnósticos y prescripciones farmacológicas detalladas de controles previos y exámenes.
+   - `ReportDetailModal.vue`: Modal de visualización detallada de informes médicos certificados.
+   - `RiskDetailModal.vue`: Modal de visualización detallada de informes de riesgo quirúrgico preoperatorio.
    - `QuickViewModal.vue`: Corrección funcional de los botones de "Receta" (controles) y "Ver" (exámenes) en `/admin/home`, con rediseño visual armónico en contraste con el botón de impresión.
 4. **Dashboard y Reporte de Historias Clínicas Interactivo con Drill-Down Mensual:**
    - Gráfico de producción anual interactivo (`AnnualChart.vue`).
@@ -987,7 +1082,7 @@ Partiendo de la versión base `3.2.0`, esta entrega incorpora mejoras sustancial
 5. **Estandarización Estética de Filtros de Búsqueda:**
    - Rediseño homogéneo en dos columnas equilibradas de los grupos de filtro y búsqueda en los módulos principales de la plataforma.
 6. **Actualización de Versión en Plantilla Principal:**
-   - Indicador visual actualizado a `v3.3.0 • SPA` en el pie de página (`resources/views/partials/footer.blade.php`).
+   - Indicador visual dinámico (`v{{ \App\Models\AppVersion::latestVersion() }} • SPA`) en el pie de página (`resources/views/partials/footer.blade.php`).
 
 ---
 

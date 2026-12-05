@@ -10,7 +10,7 @@
 [![MySQL 8](https://img.shields.io/badge/MySQL-8.0+-4479A1?style=for-the-badge&logo=mysql&logoColor=white)](https://www.mysql.com)
 [![AdminLTE 3](https://img.shields.io/badge/AdminLTE-3.2-1E88E5?style=for-the-badge)](https://adminlte.io)
 [![Bootstrap 4](https://img.shields.io/badge/Bootstrap-4.6-7952B3?style=for-the-badge&logo=bootstrap&logoColor=white)](https://getbootstrap.com)
-[![Version](https://img.shields.io/badge/Version-v3.3.0-0ea5e9?style=for-the-badge)](README.md)
+[![Version](https://img.shields.io/badge/Version-v3.3.2-0ea5e9?style=for-the-badge)](README.md)
 [![License](https://img.shields.io/badge/License-Proprietary-blue?style=for-the-badge)]()
 
 ---
@@ -30,7 +30,7 @@
 - [11. Usuarios y Roles Preconfigurados](#11-usuarios-y-roles-preconfigurados)
 - [12. Copias de Seguridad y Tareas Programadas](#12-copias-de-seguridad-y-tareas-programadas)
 - [13. Documento de Definición de Producto (PDR)](#13-documento-de-definición-de-producto-pdr)
-- [14. Historial de Versiones y Release Notes (v3.3.0)](#14-historial-de-versiones-y-release-notes-v330)
+- [14. Historial de Versiones y Release Notes (v3.3.2)](#14-historial-de-versiones-y-release-notes-v332)
 
 ---
 
@@ -45,11 +45,12 @@
 3. **Registro Rápido de Pacientes (`quickPatient`):** Admisión express en una única transacción atómica para pacientes que requieren atención inmediata en mostrador.
 4. **Evaluación de Factores de Riesgo Pulmonar:** Cálculo automático del **Índice Paquete Año (IPA)** para tabaquismo, detección de exposición a humo de biomasa/leña (propio de la Amazonía peruana) y trazabilidad de contacto con Tuberculosis (TBC) y COVID-19.
 5. **Consultas Médicas y Recetas Duales (A4 / A5):** Formulación posológica de medicamentos vinculada a diagnósticos **CIE-10**, con generación e impresión instantánea de recetas médicas en formato institucional **A4** o recetario de bolsillo **A5** con membrete, logotipo y firma digitalizada del facultativo.
-6. **Apoyo al Diagnóstico, Espirometría e Imagenología:** Registro de parámetros de función pulmonar (FEV1, FVC, FEV1/FVC basal y post-broncodilatador), almacenamiento multimedia de imágenes diagnósticas (radiografías de tórax, tomografías axiales computarizadas) y visor de imágenes integrado.
+6. **Apoyo al Diagnóstico, Espirometría e Imagenología:** Registro de parámetros de función pulmonar (FEV1, FVC, FEV1/FVC basal y post-broncodilatador), almacenamiento multimedia de imágenes diagnósticas en `storage/app/public/img/pacientes/{dni}`, visor modal ampliable (`ExamImageModal.vue`) en `/admin/exams/edit/{id}` y módulo opcional de **Radiología con IA** (`RADIOLOGY_AI_ENABLED`) conectado a un microservicio local FastAPI + ONNX CPU (`ml-service/`).
 7. **Informes Médicos y Riesgo Quirúrgico:** Emisión estructurada de dictámenes clínicos oficiales y evaluaciones de riesgo quirúrgico neumológico/cardiovascular preoperatorio con clasificación ASA e índices predictivos.
 8. **Analítica Epidemiológica y Drill-Down Interactivo:** Tableros estadísticos interactivos desarrollados con Highcharts y Vue 3 que visualizan morbilidad respiratoria, Top 15 de diagnósticos, Top 15 de medicamentos prescritos, métricas sociodemográficas y desglose mensual interactivo con un clic en el reporte anual de producción.
-9. **UI Reactiva Híbrida (Vue 3 + Pinia + Vite):** Modernización integral de la interfaz con Single File Components (`.vue`), 30 stores reactivos de Pinia, componentes Select2 asíncronos (`SearchSelect.vue`) con limitación inteligente de resultados para evitar sobrecarga del servidor, modales clínicos de inspección inmediata y paginación de cliente (10 registros por página).
-10. **Portal Web y Reservas Omnicanal:** Portal web público con catálogo de servicios, blog divulgativo y solicitud de citas en línea con confirmación vía **WhatsApp Cloud API** y correo electrónico transaccional.
+9. **UI SPA Híbrida (Vue 3 + Pinia + Vite):** Modernización integral mediante motor de navegación SPA híbrida (`spa-engine.js`), Single File Components (`.vue`), **30 puntos de entrada en `vite.config.js`**, **31 stores reactivos de Pinia**, componente Select2 asíncrono (`SearchSelect.vue`) con limitación inteligente de 5 resultados, modales clínicos de inspección inmediata y paginación en cliente de 10 registros por página (`useClientPagination.js`).
+10. **Configuración y Versionado Semántico (`ConfigController`):** Panel `/admin/config` con detección automática de cambios en Git (`SemanticVersioningService`), registro de versiones SemVer en `app_versions` e indicador dinámico en el pie de página.
+11. **Portal Web y Reservas Omnicanal:** Portal web público con catálogo de servicios, blog divulgativo y solicitud de citas en línea con confirmación vía **WhatsApp Cloud API** y correo electrónico transaccional.
 
 ---
 
@@ -89,21 +90,25 @@
   - Modal especializado de recetas (`PrescriptionDetailModal.vue`) que despliega la relación completa de diagnósticos CIE-10 asignados y la posología farmacológica detallada sin abandonar la vista.
 - **Impresión Dual en PDF:** Formato formal **A4** para el archivo clínico y formato **A5** (medio pliego) para recetario entregable al paciente, con membrete corporativo y firma digitalizada del médico especialista.
 
-### 2.4 Exámenes Auxiliares e Imagenología (`ExamsController`)
+### 2.4 Exámenes Auxiliares e Imagenología (`ExamsController` y `RadiologyController`)
 
 - **Espirometría y Función Pulmonar:** Registro de curvas basales y post-broncodilatador con parámetros FEV1, FVC y ratio FEV1/FVC.
 - **Paneles de Laboratorio y Fluidos:** Hemograma, bioquímica, perfil hepático, coagulación, reumatología, orina, esputo y análisis citoquímico de líquido pleural (ADA, PAP, cultivos bacteriológicos, BK directo).
 - **Vista de Historial de Exámenes (`/admin/exams/see/{id}`):**
-  - Tabla reactiva con **paginación de 10 registros por página**.
-  - Modal interactivo de detalle de examen (`ExamDetailModal.vue`) para visualizar diagnósticos, medicación aplicada e imágenes diagnósticas adjuntas.
-- **Almacenamiento y Visor de Imágenes:** Carga de radiografías, tomografías y curvas gráficas asociadas al examen, con previsualización en ventana modal.
+  - Tabla reactiva con **paginación de 10 registros por página** (`ExamsSee.vue`).
+  - Modal interactivo de detalle (`PrescriptionDetailModal.vue`) para visualizar diagnósticos, medicación aplicada e impresión directa en PDF A4/A5.
+- **Tabla y Visor Modal de Radiografías (`/admin/exams/edit/{id}`):**
+  - Componente `ImagesUploader.vue` conectado a `examFormStore.js` y `ImageResource.php` con validación de existencia física en el disco `public`, resolución dinámica de URLs (`asset('storage/...')`), fallback seguro cuando falta un archivo en disco y visor modal ampliable con zoom y metadatos completos (`ExamImageModal.vue`).
+- **Módulo de Radiología con IA de Apoyo al Diagnóstico (`/admin/radiology/*`, opcional):**
+  - Habilitable mediante feature flag `RADIOLOGY_AI_ENABLED` (`config/radiology.php`); cuando está apagado las rutas responden `404`.
+  - Análisis asíncrono post-commit mediante `AnalyzeRadiographJob` sobre la cola dedicada `radiology`, conectado al microservicio local `ml-service/` (`FastAPI` + `onnxruntime` CPU + `Pillow` + `pydicom`, enlazado únicamente a `127.0.0.1:8500` con `X-Service-Secret`), sin transmisión externa de PHI y con validación final obligatoria del especialista.
 
 ### 2.5 Informes Médicos e Informes de Riesgo Quirúrgico
 
 - **Informes Clínicos (`ReportsController`):** Documentos médico-legales certificados para instituciones laborales, aseguradoras o referencias hospitalarias.
-  - Vista de historial (`/admin/reports/see/{id}`) con paginación de 10 registros por página y modal de vista previa rápida (`ReportPreviewModal.vue`).
+  - Vista de historial (`/admin/reports/see/{id}`) con paginación de 10 registros por página y modal de detalle (`ReportDetailModal.vue`).
 - **Riesgo Quirúrgico (`RisksController`):** Valoración preoperatoria neumológica y cardiovascular con clasificación de riesgo anestésico y recomendaciones perioperatorias en PDF.
-  - Vista de historial (`/admin/risks/see/{id}`) con paginación de 10 registros por página y modal de vista previa (`RiskPreviewModal.vue`).
+  - Vista de historial (`/admin/risks/see/{id}`) con paginación de 10 registros por página y modal de detalle (`RiskDetailModal.vue`).
 
 ### 2.6 Analítica Epidemiológica y Dashboard Interactivo (`StatisticsController`)
 
@@ -157,23 +162,25 @@ HomeController         AppointmentsController CategoriesController    RolesContr
                              │
                              ▼
            [Capa de Presentación y Frontend Reactivo]
-      ├─► Vistas Blade maestras (AdminLTE 3 / Bootstrap 4)
-      ├─► Componentes Reactivos Vue 3 (.vue) montados por módulo (Vite 5)
-      ├─► Gestión de Estado con Pinia (30 Stores reactivos independientes)
+      ├─► Vistas Blade maestras (AdminLTE 3 / Bootstrap 4) + Motor SPA Híbrido (spa-engine.js)
+      ├─► Componentes Reactivos Vue 3 (.vue) montados por módulo (30 entry points en Vite 5)
+      ├─► Gestión de Estado con Pinia (31 Stores reactivos independientes)
       ├─► Componente Select2 Asíncrono (SearchSelect.vue con limitación de 5 resultados)
       ├─► Composables especializados: useClientPagination (10 registros/pág), useHighcharts
-      └─► Modales clínicos integrados: PrescriptionDetailModal, ExamDetailModal, QuickViewModal
+      └─► Modales integrados: PrescriptionDetailModal, ExamImageModal, ReportDetailModal, RiskDetailModal, QuickViewModal
                              │
                              ▼
                  [Capa de Servicios y Negocio]
       ├─► [SummaryService: Integración IA DeepSeek / Kimi]
+      ├─► [Radiología IA: AnalyzeRadiographJob -> ml-service FastAPI/ONNX 127.0.0.1:8500]
+      ├─► [SemanticVersioningService: Control de Versiones SemVer]
       ├─► [TableViewService: Renderizado Dinámico de Tablas]
       ├─► [DomPDF Engine: Emisión de Recetas A4 / A5 con Firma Digital]
       ├─► [RENIEC API: Decolecta REST Client sincrónico]
       └─► [Mail & WhatsApp API: Notificaciones Transaccionales]
                              │
                              ▼
-            [Capa de Persistencia Eloquent: 36 Modelos]
+            [Capa de Persistencia Eloquent: 43 Modelos]
                              │
                              ▼
        [Base de Datos Relacional: MySQL 8.0+ / MariaDB 10.5+]
@@ -203,6 +210,7 @@ app/Http/Controllers/
 │   ├── AppointmentsController.php         # Consultas de control, recetas médicas y PDFs A4/A5
 │   ├── ExamsController.php                # Pruebas de función pulmonar, espirometría e imágenes médicas
 │   ├── HistoriesController.php            # Historias clínicas, RENIEC DNI, ubigeos y modal quickView
+│   ├── RadiologyController.php            # Apoyo radiológico con IA, streaming privado y validaciones médicas
 │   ├── ReportsController.php              # Emisión y descarga de informes clínicos oficiales en PDF
 │   ├── RisksController.php                # Evaluaciones de riesgo quirúrgico neumológico en PDF
 │   └── StatisticsController.php           # Analítica epidemiológica y gráficos Highcharts
@@ -213,7 +221,7 @@ app/Http/Controllers/
 │   ├── OccupationsController.php          # Catálogo de ocupaciones y oficios CIUO
 │   └── PresentationsController.php        # Formas y presentaciones farmacéuticas
 ├── security/
-│   ├── ConfigController.php               # Configuración global del sistema
+│   ├── ConfigController.php               # Configuración global, detección de cambios Git y SemVer
 │   ├── PermissionController.php           # Catálogo de permisos del sistema
 │   ├── RolesController.php                # Roles institucionales y sincronización dual-panel de permisos
 │   ├── SpecialtiesController.php          # Especialidades médicas de los profesionales
@@ -310,7 +318,7 @@ El trait `AuditLogTrait` intercepta los eventos del ciclo de vida de los modelos
 
 ## 7. Base de Datos: Modelos, Procedimientos Almacenados y Vistas
 
-### 7.1 Modelos Eloquent del Sistema (36 Entidades)
+### 7.1 Modelos Eloquent del Sistema (43 Entidades)
 
 | # | Modelo                    | Tabla                   | Relaciones y Propósito Principal                                                                          |
 | :-: | :------------------------ | :---------------------- | :--------------------------------------------------------------------------------------------------------- |
@@ -350,6 +358,13 @@ El trait `AuditLogTrait` intercepta los eventos del ciclo de vida de los modelos
 | 34 | `UbigeoDistrict`        | `ubigeo_distrito`     | Catálogo de distritos del Perú (Ubigeo nacional de 6 dígitos).                                          |
 | 35 | `User`                  | `users`               | Cuentas de usuario con roles, credenciales médicas CMP/RNE y firma digital.                               |
 | 36 | `UserLastLogin`         | `user_last_login`     | Registro del último acceso al sistema con fecha, hora y dirección IP.                                    |
+| 37 | `AppVersion`            | `app_versions`        | Historial de versiones SemVer (`MAJOR`, `MINOR`, `PATCH`), resumen de cambios y commit hash.             |
+| 38 | `Radiografia`           | `radiografias`        | Estudios radiológicos vinculados a exámenes/imágenes, disco, SHA-256 y estado de análisis IA.            |
+| 39 | `RadiografiaAnalisis`   | `radiografia_analisis`| Resultados multi-etiqueta, score de calidad, confianza y estado de validación médica.                    |
+| 40 | `RadiografiaRevision`   | `radiografia_revisiones` | Historial de revisiones, aprobaciones, correcciones o reenvíos hechos por especialistas.              |
+| 41 | `RadiografiaModelo`     | `radiografia_modelos` | Catálogo de versiones de modelos ONNX y su configuración activa.                                         |
+| 42 | `RadiografiaLoteIngesta`| `radiografia_lotes_ingesta` | Lotes de ingesta radiológica para carga y trazabilidad estructurada.                               |
+| 43 | `RadiografiaDatasetItem`| `radiografia_dataset_items` | Casos etiquetados por especialistas para curación de dataset de reentrenamiento.                   |
 
 ### 7.2 Procedimientos Almacenados (18 PA_*)
 
@@ -472,6 +487,14 @@ MAIL_ENCRYPTION=tls
 # APIs de Inteligencia Artificial (Opcional)
 DEEPSEEK_API_KEY=sk-...
 KIMI_API_KEY=...
+
+# Módulo de Radiología con IA (Opcional - por defecto desactivado)
+RADIOLOGY_AI_ENABLED=false
+RADIOLOGY_AI_DRIVER=http
+RADIOLOGY_AI_SERVICE_URL=http://127.0.0.1:8500
+RADIOLOGY_AI_SERVICE_SECRET=
+RADIOLOGY_QUEUE_CONNECTION=radiology
+RADIOLOGY_JOB_QUEUE=radiology
 ```
 
 ### Paso 5: Ejecución de Migraciones y Poblado de Datos
@@ -554,16 +577,32 @@ Para automatizar las copias nocturnas, añada la siguiente entrada en el `cronta
 
 ## 13. Documento de Definición de Producto (PDR)
 
-Para consultar la especificación técnica pormenorizada, el diccionario completo de las 36 entidades de datos, la matriz exhaustiva de las más de 85 rutas del sistema, la lógica detallada de cada controlador y los diagramas de secuencia clínica, revise el documento:
+Para consultar la especificación técnica pormenorizada, el diccionario completo de las 43 entidades de datos, la matriz exhaustiva de las más de 100 rutas del sistema, la lógica detallada de cada controlador y los diagramas de secuencia clínica, revise el documento:
 
 - **[Documento de Definición de Producto y Reporte de Arquitectura (PDR)](docs/PDR.md)** (Versión canónica en directorio `docs/`)
 - También disponible en la raíz del repositorio como [`PDR.md`](PDR.md).
 
 ---
 
-## 14. Historial de Versiones y Release Notes (v3.3.0)
+## 14. Historial de Versiones y Release Notes (v3.3.2)
 
 El proyecto se gestiona bajo el estándar **Semantic Versioning 2.0.0** (`MAJOR.MINOR.PATCH`).
+
+### Versión 3.3.2 (2026-10-22) y Evolución Reciente en `main`
+
+1. **Módulo de Configuración y Versionado Semántico (`v3.3.0` → `v3.3.2`):**
+   - Incorporación del panel `/admin/config` (`ConfigController`, `AppVersion`, `SemanticVersioningService`) con detección automática de cambios en Git, modales (`NewVersionModal.vue`, `VersionDetailModal.vue`) y versión dinámica en el pie de página (`footer.blade.php`).
+   - Rediseño de plantillas PDF (A4/A5) de recetas médicas e informes clínicos.
+2. **Módulo de Radiología con IA de Apoyo al Diagnóstico (`RADIOLOGY_AI_ENABLED`):**
+   - Implementación en Laravel (`RadiologyController`, `AnalyzeRadiographJob`, `ExamRadiographRegistrar`, 6 tablas `radiografia*`, disco privado `radiology`, middleware `EnsureRadiologyEnabled` y permisos `RadiologyPermissionsSeeder`).
+   - Microservicio interno en `ml-service/` (`Python 3.12` / `FastAPI` / `onnxruntime` CPU / `Pillow` / `pydicom`), ligado a `127.0.0.1:8500` con autenticación `X-Service-Secret`, puerta de calidad, verificación SHA-256 de modelos `.onnx`, `Dockerfile`, unidad systemd (`neumo-radiology.service`) y pruebas con imágenes sintéticas.
+   - Para procesar análisis en segundo plano cuando el módulo está activo:
+     ```bash
+     php artisan queue:work radiology --queue=radiology --timeout=150
+     ```
+3. **Corrección y Visor Modal de Imágenes Radiológicas en `/admin/exams/edit/{id}`:**
+   - Corrección en `edit.blade.php`, `ImageResource.php` y `ExamsController::uploadImage` para validar la existencia física de imágenes en el disco `public`, generar URLs compatibles con el host activo (`asset('storage/...')`) y crear directorios directamente en `public`.
+   - Nuevo modal `ExamImageModal.vue` junto con mejoras en `ImagesUploader.vue` y `examFormStore.js` para mostrar miniaturas seguras (con placeholder si falta el archivo en disco) y visualizar la imagen ampliable con todos sus detalles.
 
 ### Versión 3.3.0 (2026-10-20) — Release Asistencial y Frontend Reactivo Avanzado
 
@@ -582,10 +621,9 @@ Partiendo de la versión base `3.2.0`, esta entrega introduce nuevas capacidades
      - `/admin/risks/see/{id}` (Informes de riesgo quirúrgico)
    - Controles de navegación responsivos, conteo dinámico de elementos y cambio fluido de páginas sin recargar el navegador.
 3. **Modales Clínicos de Detalle y Previsualización Rápida:**
-   - `PrescriptionDetailModal.vue`: Modal para visualizar diagnósticos y prescripciones farmacológicas detalladas de controles previos.
-   - `ExamDetailModal.vue`: Modal para consultar diagnósticos, medicación aplicada e imágenes adjuntas del examen auxiliar.
-   - `ReportPreviewModal.vue`: Modal de previsualización de informes médicos certificados.
-   - `RiskPreviewModal.vue`: Modal de previsualización de informes de riesgo quirúrgico preoperatorio.
+   - `PrescriptionDetailModal.vue`: Modal para visualizar diagnósticos y prescripciones farmacológicas detalladas de controles previos y exámenes.
+   - `ReportDetailModal.vue`: Modal de visualización de informes médicos certificados.
+   - `RiskDetailModal.vue`: Modal de visualización de informes de riesgo quirúrgico preoperatorio.
    - `QuickViewModal.vue`: Corrección funcional de los botones de "Receta" (controles) y "Ver" (exámenes) en `/admin/home`, con rediseño visual armónico en contraste con el botón de impresión.
 4. **Dashboard y Reporte de Historias Clínicas Interactivo con Drill-Down Mensual:**
    - Gráfico de producción anual interactivo (`AnnualChart.vue`).
@@ -594,7 +632,7 @@ Partiendo de la versión base `3.2.0`, esta entrega introduce nuevas capacidades
 5. **Estandarización Estética de Filtros de Búsqueda:**
    - Rediseño homogéneo en dos columnas equilibradas de los grupos de filtro y búsqueda en los módulos principales de la plataforma.
 6. **Actualización de Versión en Plantilla Principal:**
-   - Indicador visual actualizado a `v3.3.0 • SPA` en el pie de página (`resources/views/partials/footer.blade.php`).
+   - Indicador visual dinámico (`v{{ \App\Models\AppVersion::latestVersion() }} • SPA`) en el pie de página (`resources/views/partials/footer.blade.php`).
 
 ---
 
