@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 
 class UserSeeder extends Seeder
 {
@@ -22,7 +23,6 @@ class UserSeeder extends Seeder
                 'specialty' => 1,
                 'username' => 'gcotrinav',
                 'avatar' => 'users/293991865_119906427421946_6742039180476277065_n.jpg',
-                'password' => Hash::make('123456789'),
             ],
             [
                 'name' => 'Wilter Aro Cotrina',
@@ -31,7 +31,6 @@ class UserSeeder extends Seeder
                 'specialty' => 2,
                 'username' => 'waroc',
                 'avatar' => 'users/logo-neumotar-2025.png',
-                'password' => Hash::make('123456789'),
             ],
             [
                 'name' => 'Beky Bardales Perez',
@@ -40,7 +39,6 @@ class UserSeeder extends Seeder
                 'specialty' => 3,
                 'username' => 'bbardalesp',
                 'avatar' => 'users/687.jpg',
-                'password' => Hash::make('123456789'),
             ],
             [
                 'name' => 'Geydith Daniela Chávez Espinoza',
@@ -49,12 +47,23 @@ class UserSeeder extends Seeder
                 'specialty' => 3,
                 'username' => 'gdanielachveze',
                 'avatar' => 'users/daniela.jpg',
-                'password' => Hash::make('123456789'),
             ],
         ];
 
         foreach ($users as $item) {
-            User::create($item);
+            $password = $this->randomPassword();
+            User::create($item + ['password' => Hash::make($password)]);
+            $this->command?->warn("Usuario {$item['email']}  contraseña inicial: {$password}");
         }
+
+        $this->command?->warn('Contraseñas generadas al azar: se muestran solo esta vez. Entrégalas por un canal seguro y pide cambiarlas.');
+    }
+
+    /**
+     * Random initial password; replaces the former shared default "123456789".
+     */
+    public function randomPassword(): string
+    {
+        return Str::password(16, symbols: false);
     }
 }

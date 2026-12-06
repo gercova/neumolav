@@ -33,3 +33,8 @@ Sin cambios funcionales: no hay migraciones nuevas, ni cambios en tablas existen
 5. `CitasStatusTest` y `UsersHomeTest` no usan transacción y dejan citas y usuarios persistentes en la BD de tests. Hasta este cambio, esa BD era `neumo_lav`. `UsersHomeTest::test_authorized_user_can_store_new_user` es intermitente: `createNickname()` solo toma el primer dígito del sufijo aleatorio y choca con usuarios de ejecuciones anteriores.
 6. En una BD vacía, la migración `2026_10_21_170658_*` necesita `users.id = 1`.
 7. `Exam::$fillable` declara `fecha_p`, `fecha_s` y `fecha_t`, que no existen; `Imagen::history()` está mal definida.
+
+## Hardening (PR separado: `fase0/hardening`)
+
+- `UserSeeder`: la contraseña compartida `123456789` se sustituye por contraseñas aleatorias de 16 caracteres, distintas por usuario y mostradas una sola vez en consola. **No afecta a usuarios ya existentes:** en `docs/hardening-archivos-pacientes.md` §5 está la comprobación de solo lectura para producción.
+- `docs/hardening-archivos-pacientes.md`: inventario de rutas, vistas y servicios que escriben o sirven `storage/app/public/img/pacientes` (acceso público sin autenticación vía `public/storage`), riesgos y plan por etapas para pasar a un disco privado con streaming autenticado sin tocar `imagenes.imagen`. Es solo documento: no se cambia código de imágenes.
