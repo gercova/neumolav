@@ -2,7 +2,10 @@
 
 namespace App\Http\Controllers\hcl;
 
+use App\Exceptions\ApachiyException;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\DocumentLookupValidate;
+use App\Http\Requests\HistoryDniValidate;
 use App\Http\Requests\HistoryValidate;
 use App\Models\Appointment;
 use App\Models\BloodGroups;
@@ -14,6 +17,7 @@ use App\Models\MaritalStatus;
 use App\Models\Sex;
 use App\Models\Smoking;
 use App\Models\TipoAtencion;
+use App\Services\ApachiyService;
 use App\Traits\AuditLogTrait;
 use Carbon\Carbon;
 use Illuminate\Contracts\View\View;
@@ -31,8 +35,9 @@ class HistoriesController extends Controller
         $this->middleware(['auth', 'prevent.back']);
         $this->middleware('permission:historia_acceder')->only('index');
         $this->middleware('permission:historia_ver')->only('list');
-        $this->middleware('permission:historia_crear')->only('add', 'store');
-        $this->middleware('permission:historia_actualizar')->only('edit', 'store');
+        $this->middleware('permission:historia_crear')->only('add', 'store', 'checkDni', 'reactivate');
+        $this->middleware('permission:historia_actualizar')->only('edit', 'store', 'reactivate');
+        $this->middleware('permission:historia_crear|historia_actualizar')->only('lookupDocument');
         $this->middleware('permission:historia_borrar')->only('destroy');
     }
 
@@ -80,7 +85,7 @@ class HistoriesController extends Controller
 
     public function add(): View
     {
-        $dt = DocumentType::where('id', '!=', 2)->get();
+        $dt = DocumentType::get();
         $sx = Sex::get();
         $bg = BloodGroups::get();
         $di = DegreesInstruction::get();
@@ -93,7 +98,7 @@ class HistoriesController extends Controller
 
     public function edit(History $history): View
     {
-        $dt = DocumentType::where('id', '!=', 2)->get();
+        $dt = DocumentType::get();
         $sx = Sex::get();
         $bg = BloodGroups::get();
         $di = DegreesInstruction::get();
@@ -120,6 +125,10 @@ class HistoriesController extends Controller
             'id_ct' => ! empty($request->input('id_ct')) ? $request->input('id_ct') : 4,
             'id_tipo_atencion' => ! empty($request->input('id_tipo_atencion')) ? (int) $request->input('id_tipo_atencion') : 1,
         ];
+
+        if (array_key_exists('lugar_residencia', $validated)) {
+            $processedFields['lugar_residencia'] = $validated['lugar_residencia'] ?: '--';
+        }
 
         $data = array_merge($validated, $processedFields);
         unset($data['extranjero']);
@@ -183,6 +192,64 @@ class HistoriesController extends Controller
                 'messages' => $e->getMessage(),
             ], 500);
         }
+    }
+
+    /**
+     * Consulta un DNI o RUC en Apachiy y devuelve los datos listos para el formulario.
+     */
+    public function lookupDocument(DocumentLookupValidate $request, ApachiyService $apachiy): JsonResponse
+    {
+        try {
+            return response()->json(['status' => true] + $apachiy->lookup($request->validated('documento')));
+        } catch (ApachiyException $e) {
+            return response()->json([
+                'status' => false,
+                'code' => $e->errorCode,
+                'messages' => $e->getMessage(),
+            ], $e->status);
+        }
+    }
+
+    /**
+     * Indica si el documento ya pertenece a una historia, activa o desactivada.
+     */
+    public function checkDni(HistoryDniValidate $request): JsonResponse
+    {
+        $history = History::findByDocument($request->validated('dni'));
+
+        if (! $history) {
+            return response()->json(['exists' => false]);
+        }
+
+        return response()->json([
+            'exists' => true,
+            'active' => $history->isActive(),
+            'id' => $history->id,
+            'nombres' => $history->nombres,
+            'edit_url' => route('hcl.histories.edit', ['history' => $history->id]),
+        ]);
+    }
+
+    /**
+     * Reactiva una historia desactivada y devuelve sus datos con el formato del formulario.
+     */
+    public function reactivate(History $history): JsonResponse
+    {
+        if (! $history->isActive()) {
+            $history->reactivate();
+        }
+
+        return response()->json([
+            'status' => true,
+            'type' => 'success',
+            'messages' => 'Historia clínica reactivada',
+            'form' => array_merge($history->toArray(), [
+                'fecha_nacimiento' => $history->fecha_nacimiento?->format('Y-m-d'),
+                'ubigeo_nacimiento' => History::getUBirthByHistoryId($history->id)[0]['nacimiento'] ?? '',
+                'ubigeo_residencia' => History::getUResidenceByHistoryId($history->id)[0]['residencia'] ?? '',
+                'id_ocupacion' => History::getOccupationByHistoryId($history->id)[0]['occupation'] ?? '',
+            ]),
+        ]);
     }
 
     public function searchDni(Request $request)

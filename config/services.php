@@ -47,4 +47,10 @@ return [
     'decolecta' => [
         'token' => env('DECOLECTA_TOKEN'),
     ],
+
+    'apachiy' => [
+        'token' => env('APACHIY_TOKEN'),
+        'url' => env('APACHIY_URL', 'https://apachiy.mytems.cloud'),
+        'timeout' => (int) env('APACHIY_TIMEOUT', 20),
+    ],
 ];

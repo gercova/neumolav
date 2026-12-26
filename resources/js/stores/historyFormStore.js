@@ -13,6 +13,8 @@ const defaultForm = () => ({
     fecha_nacimiento: '',     // ISO yyyy-mm-dd
     id_sexo: '',
     telefono: '',
+    email: '',
+    lugar_residencia: '',
     id_gs: '',
     id_tipo_atencion: 1,
     // Ubicación
@@ -63,6 +65,7 @@ const defaultForm = () => ({
 export const useHistoryFormStore = defineStore('historyForm', {
     state: () => ({
         form: defaultForm(),
+        autofilled: {},           // { field: valor } cargado por la última consulta de documento
         errors: {},               // { field: [messages] }
         submitting: false,
         isEdit: false,
@@ -115,6 +118,8 @@ export const useHistoryFormStore = defineStore('historyForm', {
             if (payload.form) {
                 Object.assign(this.form, payload.form);
                 this.isEdit = !!payload.form.id;
+                if (this.form.lugar_residencia === '--') this.form.lugar_residencia = '';
+                this.autofilled = {};
                 this.form.isForeign = !!payload.form.ubigeo_extranjero;
             }
             if (payload.catalog) Object.assign(this.catalog, payload.catalog);
@@ -177,15 +182,57 @@ export const useHistoryFormStore = defineStore('historyForm', {
             }));
         },
 
-        async searchDni(dni) {
-            const form = new FormData();
-            form.append('dni', dni);
-            const { data } = await axios.post(`${API()}/histories/dni`, form);
-            let payload = data;
-            if (typeof payload === 'string') {
-                try { payload = JSON.parse(payload); } catch { /* noop */ }
-            }
-            return payload;
+        // Consulta DNI/RUC en Apachiy: { form: {campo: valor|null}, detail }
+        async lookupDocument(documento) {
+            const { data } = await axios.post(`${API()}/histories/lookup`, { documento });
+            return data;
+        },
+
+        // Campos escritos por el usuario (o ya guardados) que difieren de lo consultado
+        lookupConflicts(values) {
+            const same = (a, b) => String(a).trim().toUpperCase() === String(b).trim().toUpperCase();
+            return Object.keys(values).filter(key =>
+                values[key] && this.form[key]
+                && this.form[key] !== this.autofilled[key]
+                && !same(this.form[key], values[key])
+            );
+        },
+
+        // Completa campos vacíos; `replace` indica cuáles sobrescribir. Lo que dejó una consulta
+        // anterior se reemplaza o se vacía, para no mezclar datos de dos personas.
+        applyLookup(values, replace = []) {
+            Object.entries(values).forEach(([key, value]) => {
+                const current = this.form[key];
+                const fromLookup = !!current && current === this.autofilled[key];
+                if (value && (!current || fromLookup || replace.includes(key))) {
+                    this.setField(key, value);
+                    this.autofilled[key] = value;
+                } else if (!value && fromLookup) {
+                    this.setField(key, '');
+                    delete this.autofilled[key];
+                }
+            });
+        },
+
+        // Vacía los campos que siguen tal como los dejó la última consulta
+        clearLookup() {
+            Object.entries(this.autofilled).forEach(([key, value]) => {
+                if (this.form[key] === value) this.setField(key, '');
+            });
+            this.autofilled = {};
+        },
+
+        async checkDni(dni) {
+            const { data } = await axios.post(`${API()}/histories/check-dni`, { dni });
+            return data;
+        },
+
+        // Reactiva la historia y carga sus datos en el formulario
+        async reactivate(id) {
+            const { data } = await axios.post(`${API()}/histories/${id}/reactivate`);
+            this.clearErrors();
+            this.hydrate({ form: data.form });
+            return data;
         },
 
         async createOccupation(descripcion) {

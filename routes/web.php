@@ -142,6 +142,10 @@ Route::middleware(['auth', 'prevent.back'])->group(function () {
             Route::post('/histories/location', [HistoriesController::class, 'searchLocation']);
             Route::post('/histories/occupation', [HistoriesController::class, 'searchOccupation']);
             Route::post('/histories/dni', [HistoriesController::class, 'searchDni']);
+            Route::post('/histories/lookup', [HistoriesController::class, 'lookupDocument'])->name('hcl.histories.lookup');
+            Route::post('/histories/check-dni', [HistoriesController::class, 'checkDni'])->name('hcl.histories.checkDni');
+            Route::post('/histories/{history}/reactivate', [HistoriesController::class, 'reactivate'])
+                ->name('hcl.histories.reactivate')->whereNumber('history')->withTrashed();
             Route::post('/histories/store', [HistoriesController::class, 'store']);
             Route::post('/histories/list', [HistoriesController::class, 'list']);
             Route::delete('/histories/{hc}', [HistoriesController::class, 'destroy']);
