@@ -18,7 +18,51 @@ onMounted(() => {
 
 const set = (field, value) => store.setField(field, value);
 
-const onDniFetched = (fullName) => set('nombres', fullName);
+const lookupDetail = ref(null);
+
+const LOOKUP_LABELS = {
+    nombres: 'Nombres',
+    telefono: 'Teléfono',
+    email: 'Correo',
+    lugar_residencia: 'Dirección',
+    ubigeo_residencia: 'Lugar de residencia',
+};
+
+const onDocumentFetched = async ({ form: values, detail }) => {
+    const documento = form.value.dni;
+    const conflicts = store.lookupConflicts(values);
+    let replace = [];
+    if (conflicts.length) {
+        const list = document.createElement('ul');
+        list.className = 'text-left small mb-0';
+        conflicts.forEach((key) => {
+            const item = document.createElement('li');
+            item.textContent = `${LOOKUP_LABELS[key]}: ${form.value[key]} → ${values[key]}`;
+            list.appendChild(item);
+        });
+        const r = await window.Swal.fire({
+            icon: 'question',
+            title: '¿Reemplazar los datos actuales?',
+            html: list,
+            showCancelButton: true,
+            confirmButtonColor: '#007bff',
+            cancelButtonColor: '#6c757d',
+            confirmButtonText: 'Sí, reemplazar',
+            cancelButtonText: 'Conservar actuales',
+        });
+        if (form.value.dni !== documento) return;
+        if (r.isConfirmed) replace = conflicts;
+    }
+    store.applyLookup(values, replace);
+    lookupDetail.value = detail;
+    window.alertNotify?.('success', `Datos obtenidos por ${detail.tipo_documento}`);
+};
+
+// Al cambiar de documento, lo que trajo la consulta anterior ya no corresponde a esta persona
+watch(() => form.value.dni, () => {
+    lookupDetail.value = null;
+    store.clearLookup();
+});
 
 let pendingCheck = null;
 
@@ -139,11 +183,11 @@ const submit = async () => {
                     <DniSearchField
                         :model-value="form.dni"
                         :tipo-documento="form.id_td"
-                        :maxlength="form.id_td == 1 ? 8 : 15"
+                        :maxlength="{ 1: 8, 2: 11 }[form.id_td] || 15"
                         :error="store.errors.dni?.[0]"
                         :check-fn="checkDni"
                         @update:model-value="v => set('dni', v)"
-                        @name-fetched="onDniFetched"
+                        @fetched="onDocumentFetched"
                     />
                 </div>
 
@@ -154,6 +198,16 @@ const submit = async () => {
                                :class="{ 'is-invalid': store.errors.nombres }" name="nombres"
                                placeholder="NOMBRES COMPLETOS">
                         <div class="invalid-feedback">{{ store.errors.nombres?.[0] }}</div>
+                    </div>
+                </div>
+
+                <div v-if="lookupDetail?.tipo_documento === 'RUC'" class="col-12">
+                    <div class="alert alert-light border small py-2" data-lookup-detail>
+                        <b>Datos del RUC</b>
+                        <span v-if="lookupDetail.estado" class="ml-3">Estado: <b>{{ lookupDetail.estado }}</b></span>
+                        <span v-if="lookupDetail.condicion" class="ml-3">Condición: <b>{{ lookupDetail.condicion }}</b></span>
+                        <span v-if="lookupDetail.telefonos.length" class="ml-3">Teléfonos: <b>{{ lookupDetail.telefonos.join(', ') }}</b></span>
+                        <span v-if="lookupDetail.tributos.length" class="ml-3">Tributos: <b>{{ lookupDetail.tributos.join(', ') }}</b></span>
                     </div>
                 </div>
 
@@ -206,6 +260,26 @@ const submit = async () => {
                             <option v-for="b in store.catalog.bloodGroups" :key="b.id" :value="b.id">{{ b.descripcion }}</option>
                         </select>
                         <div class="invalid-feedback">{{ store.errors.id_gs?.[0] }}</div>
+                    </div>
+                </div>
+
+                <div class="col-md-4 col-sm-6">
+                    <div class="form-group">
+                        <label class="font-weight-bold">Correo electrónico</label>
+                        <input v-model="form.email" type="email" class="form-control" maxlength="100"
+                               :class="{ 'is-invalid': store.errors.email }" name="email"
+                               placeholder="correo@ejemplo.com">
+                        <div class="invalid-feedback">{{ store.errors.email?.[0] }}</div>
+                    </div>
+                </div>
+
+                <div class="col-md-5 col-sm-12">
+                    <div class="form-group">
+                        <label class="font-weight-bold">Dirección</label>
+                        <input v-model="form.lugar_residencia" type="text" class="form-control" maxlength="100"
+                               :class="{ 'is-invalid': store.errors.lugar_residencia }" name="lugar_residencia"
+                               placeholder="Dirección o localidad de residencia">
+                        <div class="invalid-feedback">{{ store.errors.lugar_residencia?.[0] }}</div>
                     </div>
                 </div>
             </div>

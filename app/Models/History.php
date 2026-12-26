@@ -286,6 +286,20 @@ class History extends Model
     }
 
     /**
+     * Finds a history, active or not, by document. A natural person's RUC is
+     * "10" + DNI + check digit, so either number finds the same patient.
+     */
+    public static function findByDocument(string $document): ?self
+    {
+        return self::withTrashed()
+            ->where('dni', $document)
+            ->when(preg_match('/^10\d{9}$/D', $document), fn ($q) => $q->orWhere('dni', substr($document, 2, 8)))
+            ->when(preg_match('/^\d{8}$/D', $document), fn ($q) => $q->orWhere('dni', 'LIKE', "10{$document}_"))
+            ->orderByRaw('dni = ? DESC', [$document])
+            ->first();
+    }
+
+    /**
      * A history is inactive when it was soft-deleted or its estado is 0.
      */
     public function isActive(): bool
