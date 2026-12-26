@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\hcl;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\HistoryDniValidate;
 use App\Http\Requests\HistoryValidate;
 use App\Models\Appointment;
 use App\Models\BloodGroups;
@@ -31,8 +32,8 @@ class HistoriesController extends Controller
         $this->middleware(['auth', 'prevent.back']);
         $this->middleware('permission:historia_acceder')->only('index');
         $this->middleware('permission:historia_ver')->only('list');
-        $this->middleware('permission:historia_crear')->only('add', 'store');
-        $this->middleware('permission:historia_actualizar')->only('edit', 'store');
+        $this->middleware('permission:historia_crear')->only('add', 'store', 'checkDni', 'reactivate');
+        $this->middleware('permission:historia_actualizar')->only('edit', 'store', 'reactivate');
         $this->middleware('permission:historia_borrar')->only('destroy');
     }
 
@@ -183,6 +184,48 @@ class HistoriesController extends Controller
                 'messages' => $e->getMessage(),
             ], 500);
         }
+    }
+
+    /**
+     * Indica si el documento ya pertenece a una historia, activa o desactivada.
+     */
+    public function checkDni(HistoryDniValidate $request): JsonResponse
+    {
+        $history = History::withTrashed()->where('dni', $request->validated('dni'))->first();
+
+        if (! $history) {
+            return response()->json(['exists' => false]);
+        }
+
+        return response()->json([
+            'exists' => true,
+            'active' => $history->isActive(),
+            'id' => $history->id,
+            'nombres' => $history->nombres,
+            'edit_url' => route('hcl.histories.edit', ['history' => $history->id]),
+        ]);
+    }
+
+    /**
+     * Reactiva una historia desactivada y devuelve sus datos con el formato del formulario.
+     */
+    public function reactivate(History $history): JsonResponse
+    {
+        if (! $history->isActive()) {
+            $history->reactivate();
+        }
+
+        return response()->json([
+            'status' => true,
+            'type' => 'success',
+            'messages' => 'Historia clínica reactivada',
+            'form' => array_merge($history->toArray(), [
+                'fecha_nacimiento' => $history->fecha_nacimiento?->format('Y-m-d'),
+                'ubigeo_nacimiento' => History::getUBirthByHistoryId($history->id)[0]['nacimiento'] ?? '',
+                'ubigeo_residencia' => History::getUResidenceByHistoryId($history->id)[0]['residencia'] ?? '',
+                'id_ocupacion' => History::getOccupationByHistoryId($history->id)[0]['occupation'] ?? '',
+            ]),
+        ]);
     }
 
     public function searchDni(Request $request)

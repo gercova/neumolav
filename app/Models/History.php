@@ -285,6 +285,24 @@ class History extends Model
         return $this->belongsTo(TipoAtencion::class, 'id_tipo_atencion', 'id');
     }
 
+    /**
+     * A history is inactive when it was soft-deleted or its estado is 0.
+     */
+    public function isActive(): bool
+    {
+        return ! $this->trashed() && $this->estado;
+    }
+
+    /**
+     * Clears deleted_at and sets estado back to 1 in a single save.
+     */
+    public function reactivate(): bool
+    {
+        $this->estado = true;
+
+        return (bool) $this->restore();
+    }
+
     public function getCalculatedAgeAttribute(): ?int
     {
         if (! $this->fecha_nacimiento) {

@@ -20,6 +20,71 @@ const set = (field, value) => store.setField(field, value);
 
 const onDniFetched = (fullName) => set('nombres', fullName);
 
+let pendingCheck = null;
+
+/**
+ * Verifica si el documento ya pertenece a una historia.
+ * Devuelve true cuando se puede continuar con un registro nuevo.
+ */
+const checkDni = (dni) => {
+    if (form.value.id) return Promise.resolve(true);
+    if (pendingCheck?.dni === dni) return pendingCheck.promise;
+
+    const promise = resolveDni(dni).finally(() => {
+        if (pendingCheck?.promise === promise) pendingCheck = null;
+    });
+    pendingCheck = { dni, promise };
+    return promise;
+};
+
+const resolveDni = async (dni) => {
+    let patient;
+    try {
+        patient = await store.checkDni(dni);
+    } catch {
+        return true; // El backend valida el documento duplicado al guardar
+    }
+    if (form.value.dni.trim() !== dni) return false;
+    if (!patient.exists) return true;
+
+    if (patient.active) {
+        store.errors.dni = ['El paciente ya se encuentra registrado.'];
+        const r = await window.Swal.fire({
+            icon: 'info',
+            title: 'Paciente ya registrado',
+            text: `${patient.nombres} ya cuenta con una historia clínica activa.`,
+            showCancelButton: true,
+            confirmButtonColor: '#007bff',
+            cancelButtonColor: '#6c757d',
+            confirmButtonText: 'Ver historia',
+            cancelButtonText: 'Cerrar',
+        });
+        if (r.isConfirmed) window.location.href = patient.edit_url;
+        return false;
+    }
+
+    store.errors.dni = ['El documento pertenece a una historia desactivada.'];
+    const r = await window.Swal.fire({
+        icon: 'question',
+        title: '¿Desea reactivar esta historia?',
+        text: `La historia clínica de ${patient.nombres} se encuentra desactivada.`,
+        showCancelButton: true,
+        confirmButtonColor: '#007bff',
+        cancelButtonColor: '#6c757d',
+        confirmButtonText: 'Sí, reactivar',
+        cancelButtonText: 'Cancelar',
+    });
+    if (!r.isConfirmed) return false;
+
+    try {
+        const data = await store.reactivate(patient.id);
+        window.alertNotify?.('success', data.messages);
+    } catch {
+        window.Swal.fire({ icon: 'error', title: 'Error', text: 'No se pudo reactivar la historia.' });
+    }
+    return false;
+};
+
 const onOccupationCreated = (item) => {
     const nombre = item?.ocupacion || '';
     set('id_ocupacion', nombre);
@@ -75,6 +140,8 @@ const submit = async () => {
                         :model-value="form.dni"
                         :tipo-documento="form.id_td"
                         :maxlength="form.id_td == 1 ? 8 : 15"
+                        :error="store.errors.dni?.[0]"
+                        :check-fn="checkDni"
                         @update:model-value="v => set('dni', v)"
                         @name-fetched="onDniFetched"
                     />

@@ -188,6 +188,19 @@ export const useHistoryFormStore = defineStore('historyForm', {
             return payload;
         },
 
+        async checkDni(dni) {
+            const { data } = await axios.post(`${API()}/histories/check-dni`, { dni });
+            return data;
+        },
+
+        // Reactiva la historia y carga sus datos en el formulario
+        async reactivate(id) {
+            const { data } = await axios.post(`${API()}/histories/${id}/reactivate`);
+            this.clearErrors();
+            this.hydrate({ form: data.form });
+            return data;
+        },
+
         async createOccupation(descripcion) {
             const { data } = await axios.post(`${API()}/occupations/store`, {
                 descripcion: descripcion.toUpperCase(),
