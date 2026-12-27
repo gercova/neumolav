@@ -1,0 +1,226 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Appointment;
+use App\Models\Enterprise;
+use App\Models\Exam;
+use App\Models\History;
+use App\Models\Report;
+use App\Models\Risk;
+use App\Services\ApachiyService;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Tests\Concerns\InteractsWithClinicalRecords;
+use Tests\TestCase;
+
+class WhatsAppDocumentTest extends TestCase
+{
+    use DatabaseTransactions, InteractsWithClinicalRecords;
+
+    private History $patient;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Http::preventStrayRequests();
+        config(['services.apachiy.token' => 'myt_test_token', 'services.apachiy.url' => 'https://apachiy.mytems.cloud']);
+        Enterprise::findOrFail(1)->update(['whatsapp' => '51900000001']);
+        $this->patient = $this->syntheticPatient(['telefono' => '911-222-333']);
+    }
+
+    /**
+     * @return array<string, array{string, string, array<int, string>, string}>
+     */
+    public static function documents(): array
+    {
+        return [
+            'exam' => ['exams', 'Exam', ['examenes', 'examen_crear'], 'receta-medica-examen-%d-A4.pdf'],
+            'appointment' => ['appointments', 'Appointment', ['controles', 'control_crear'], 'receta-medica-control-%d-A4.pdf'],
+            'report' => ['reports', 'Report', ['informes', 'informe_crear'], 'informe-neumologico-%d.pdf'],
+            'risk' => ['risks', 'Risk', ['riesgos', 'riesgo_crear'], 'informe-de-riesgo-%d.pdf'],
+        ];
+    }
+
+    /**
+     * @dataProvider documents
+     *
+     * @param  array<int, string>  $permissions
+     */
+    public function test_document_is_sent_as_pdf_and_audited(string $module, string $model, array $permissions, string $filename): void
+    {
+        $this->fakeSuccess();
+        $record = $this->record($model);
+        $user = $this->clinicianWith($permissions);
+
+        $this->actingAs($user)
+            ->postJson("/admin/{$module}/whatsapp/{$record->id}", ['telefono' => '911-222-333', 'formato' => 'a4', 'firma' => true])
+            ->assertOk()->assertJson(['status' => true, 'messages' => 'Documento enviado al +51911222333']);
+
+        Http::assertSentCount(1);
+        Http::assertSent(function (Request $request) use ($record, $filename): bool {
+            return $request->url() === 'https://apachiy.mytems.cloud/api/v1/message/sendmedia/51900000001'
+                && $request->hasHeader('Authorization', 'Bearer myt_test_token')
+                && $request['number'] === '51911222333'
+                && $request['mediatype'] === 'document'
+                && $request['filename'] === sprintf($filename, $record->id)
+                && str_contains($request['caption'], $this->patient->nombres)
+                && str_starts_with(base64_decode($request['media']), '%PDF-');
+        });
+        $this->assertDatabaseHas('audit_logs', [
+            'action' => 'whatsapp', 'module' => $model, 'record_id' => $record->id, 'user_id' => $user->id,
+        ]);
+    }
+
+    /**
+     * @dataProvider documents
+     *
+     * @param  array<int, string>  $permissions
+     */
+    public function test_sending_requires_module_and_action_permissions(string $module, string $model, array $permissions): void
+    {
+        Http::fake();
+        $record = $this->record($model);
+
+        foreach ($permissions as $permission) {
+            $this->actingAs($this->clinicianWith([$permission]))
+                ->postJson("/admin/{$module}/whatsapp/{$record->id}", ['telefono' => '911222333'])
+                ->assertForbidden();
+        }
+        Http::assertNothingSent();
+    }
+
+    public function test_store_offers_whatsapp_with_the_patient_phone(): void
+    {
+        $risk = $this->record('Risk');
+        $user = $this->clinicianWith(['riesgos', 'riesgo_crear', 'riesgo_actualizar']);
+        $payload = ['riskId' => $risk->id] + $risk->toArray();
+
+        $this->actingAs($user)->postJson('/admin/risks/store', $payload)->assertOk()->assertJson(['whatsapp' => [
+            'url' => route('hcl.risks.whatsapp', $risk->id), 'phone' => '911-222-333', 'configured' => true, 'can_sign' => false,
+        ]]);
+
+        Enterprise::findOrFail(1)->update(['whatsapp' => null]);
+        $this->actingAs($user)->postJson('/admin/risks/store', $payload)->assertOk()->assertJsonPath('whatsapp.configured', false);
+    }
+
+    public function test_nothing_is_sent_without_a_configured_number_or_with_an_invalid_one(): void
+    {
+        Http::fake();
+        $risk = $this->record('Risk');
+        $user = $this->clinicianWith(['riesgos', 'riesgo_ver']);
+
+        foreach (['', '042-123456', '999-999-99_'] as $phone) {
+            $this->actingAs($user)->postJson("/admin/risks/whatsapp/{$risk->id}", ['telefono' => $phone])
+                ->assertJsonValidationErrors('telefono');
+        }
+
+        Enterprise::findOrFail(1)->update(['whatsapp' => null]);
+        $this->actingAs($user)->postJson("/admin/risks/whatsapp/{$risk->id}", ['telefono' => '911222333'])
+            ->assertStatus(422)->assertJson(['code' => 'not_configured']);
+
+        Http::assertNothingSent();
+    }
+
+    /**
+     * @dataProvider apiErrors
+     */
+    public function test_api_errors_are_explained_and_never_retried(int $apiStatus, string $apiCode, int $status, string $code): void
+    {
+        Http::fake(['*' => Http::response(['success' => false, 'error' => ['code' => $apiCode]], $apiStatus)]);
+        $risk = $this->record('Risk');
+
+        $this->actingAs($this->clinicianWith(['riesgos', 'riesgo_ver']))
+            ->postJson("/admin/risks/whatsapp/{$risk->id}", ['telefono' => '911222333'])
+            ->assertStatus($status)->assertJson(['status' => false, 'code' => $code]);
+
+        Http::assertSentCount(1);
+        $this->assertSame(
+            $code === ApachiyService::UNCONFIRMED,
+            DB::table('audit_logs')->where(['action' => 'whatsapp', 'module' => 'Risk', 'record_id' => $risk->id])->exists()
+        );
+    }
+
+    /**
+     * @return array<string, array{int, string, int, string}>
+     */
+    public static function apiErrors(): array
+    {
+        return [
+            'unknown line' => [404, 'instance_not_found', 409, 'instance_not_found'],
+            'disconnected' => [409, 'instance_disconnected', 409, 'instance_disconnected'],
+            'bad token' => [401, 'unauthorized', 503, 'unauthorized'],
+            'expired plan' => [403, 'service_expired', 503, 'service_expired'],
+            'quota' => [429, 'monthly_limit_reached', 503, 'monthly_limit_reached'],
+            'may have been delivered' => [502, 'provider_error', 502, 'unconfirmed'],
+        ];
+    }
+
+    public function test_a_timeout_is_reported_as_unconfirmed(): void
+    {
+        Http::fake(fn () => throw new ConnectionException('timeout'));
+        $risk = $this->record('Risk');
+
+        $this->actingAs($this->clinicianWith(['riesgos', 'riesgo_ver']))
+            ->postJson("/admin/risks/whatsapp/{$risk->id}", ['telefono' => '911222333'])
+            ->assertStatus(502)->assertJson(['code' => 'unconfirmed']);
+    }
+
+    public function test_company_number_can_be_saved_and_tested(): void
+    {
+        $this->fakeSuccess();
+        $user = $this->clinicianWith(['empresa', 'empresa_actualizar']);
+
+        $this->actingAs($user)->postJson('/admin/enterprise/whatsapp', ['telefono' => '+51 922 333 444'])
+            ->assertOk()->assertJson(['whatsapp' => '51922333444']);
+        $this->assertDatabaseHas('empresa', ['id' => 1, 'whatsapp' => '51922333444']);
+
+        $this->actingAs($user)->postJson('/admin/enterprise/whatsapp/test', ['telefono' => '911222333'])->assertOk();
+        Http::assertSent(fn (Request $request) => str_ends_with($request->url(), '/message/sendtext/51922333444')
+            && $request['number'] === '51911222333');
+
+        $this->actingAs($user)->postJson('/admin/enterprise/whatsapp', ['telefono' => '123'])->assertJsonValidationErrors('telefono');
+
+        $viewer = $this->clinicianWith(['empresa', 'empresa_ver']);
+        $this->actingAs($viewer)->postJson('/admin/enterprise/whatsapp', ['telefono' => '911222333'])->assertForbidden();
+        $this->actingAs($viewer)->postJson('/admin/enterprise/whatsapp/test', ['telefono' => '911222333'])->assertForbidden();
+    }
+
+    public function test_phone_normalization(): void
+    {
+        $cases = [
+            '987654321' => '51987654321', '987-654-321' => '51987654321', '51987654321' => '51987654321',
+            '+51 987 654 321' => '51987654321', '+593 99 123 4567' => '593991234567',
+            '98765432' => null, '9876543210' => null, '+5198765' => null, '+51421234567' => null, '987-654-32_' => null, 'abc' => null,
+        ];
+
+        foreach ($cases as $input => $expected) {
+            $this->assertSame($expected, ApachiyService::normalizePhone((string) $input), (string) $input);
+        }
+    }
+
+    private function fakeSuccess(): void
+    {
+        Http::fake(['apachiy.mytems.cloud/*' => Http::response(['success' => true, 'data' => ['provider_id' => 'MSG1']])]);
+    }
+
+    private function record(string $model): Model
+    {
+        $owner = ['id_historia' => $this->patient->id, 'dni' => $this->patient->dni];
+
+        return match ($model) {
+            'Exam' => Exam::factory()->create($owner),
+            'Appointment' => Appointment::factory()->create($owner),
+            'Report' => Report::create($owner + array_fill_keys(
+                ['antecedentes', 'historial_enfermedad', 'examen_fisico', 'examen_complementario', 'diagnostico', 'tratamiento', 'sugerencia'], 'X'
+            )),
+            'Risk' => Risk::create($owner + array_fill_keys(
+                ['motivo', 'antecedente', 'sintomas', 'examen_fisico', 'examen_complementario', 'riesgo_neumologico', 'sugerencia'], 'X'
+            )),
+        };
+    }
+}

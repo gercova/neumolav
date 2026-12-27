@@ -247,6 +247,7 @@ export const useExamFormStore = defineStore('examForm', {
                         route: data.route,
                         printA4: data.print_a4,
                         printA5: data.print_a5,
+                        whatsapp: data.whatsapp,
                         message: data.message,
                     };
                 }

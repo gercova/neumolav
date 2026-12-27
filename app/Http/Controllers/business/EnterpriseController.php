@@ -2,8 +2,11 @@
 
 namespace App\Http\Controllers\business;
 
+use App\Exceptions\ApachiyException;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\WhatsAppNumberValidate;
 use App\Models\Enterprise;
+use App\Services\ApachiyService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -17,7 +20,7 @@ class EnterpriseController extends Controller
         $this->middleware(['auth', 'prevent.back']);
         $this->middleware('permission:empresa_acceder')->only('index');
         $this->middleware('permission:empresa_ver')->only('getData', 'getEnterprise', 'getImages');
-        $this->middleware('permission:empresa_actualizar')->only('store');
+        $this->middleware('permission:empresa_actualizar')->only('store', 'updateWhatsApp', 'testWhatsApp');
     }
 
     public function index(): View
@@ -203,6 +206,40 @@ class EnterpriseController extends Controller
                 'messages' => 'Error interno al actualizar empresa: '.$e->getMessage(),
             ], 500);
         }
+    }
+
+    /**
+     * Guarda el número vinculado en Apachiy desde el que se envían los documentos.
+     */
+    public function updateWhatsApp(WhatsAppNumberValidate $request): JsonResponse
+    {
+        Enterprise::findOrFail(1)->update(['whatsapp' => $request->phone()]);
+
+        return response()->json([
+            'status' => true,
+            'messages' => 'Número de WhatsApp guardado',
+            'whatsapp' => $request->phone(),
+        ]);
+    }
+
+    /**
+     * Envía un mensaje de prueba desde el número guardado.
+     */
+    public function testWhatsApp(WhatsAppNumberValidate $request, ApachiyService $apachiy): JsonResponse
+    {
+        $enterprise = Enterprise::findOrFail(1);
+
+        try {
+            $apachiy->sendText(
+                (string) $enterprise->whatsapp,
+                $request->phone(),
+                "Mensaje de prueba de {$enterprise->nombre_comercial}: el envío por WhatsApp funciona."
+            );
+        } catch (ApachiyException $e) {
+            return response()->json(['status' => false, 'code' => $e->errorCode, 'messages' => $e->getMessage()], $e->status);
+        }
+
+        return response()->json(['status' => true, 'messages' => "Mensaje de prueba enviado al +{$request->phone()}"]);
     }
 
     private function uploadFile(Enterprise $model, string $field, $file): string

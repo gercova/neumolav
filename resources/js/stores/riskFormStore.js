@@ -58,6 +58,7 @@ export const useRiskFormStore = defineStore('riskForm', {
                         ok: true,
                         route: data.route,
                         routePrint: data.route_print,
+                        whatsapp: data.whatsapp,
                         message: data.messages,
                     };
                 }

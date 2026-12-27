@@ -4,11 +4,13 @@ namespace App\Http\Controllers\hcl;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ReportValidate;
+use App\Http\Requests\WhatsAppNumberValidate;
 use App\Models\DiagnosticReport;
 use App\Models\Enterprise;
 use App\Models\History;
 use App\Models\Report;
 use App\Models\User;
+use App\Traits\SendsWhatsAppDocuments;
 use Barryvdh\DomPDF\Facade\Pdf as PDF;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
@@ -19,6 +21,8 @@ use Illuminate\Support\Facades\Storage;
 
 class ReportsController extends Controller
 {
+    use SendsWhatsAppDocuments;
+
     public function __construct()
     {
         $this->middleware(['auth', 'prevent.back']);
@@ -26,6 +30,7 @@ class ReportsController extends Controller
         $this->middleware('permission:informe_ver')->only('see', 'listReports', 'listOfDiagnosticsByReport', 'viewReportDetail', 'listReportsByDNI');
         $this->middleware('permission:informe_crear')->only('add', 'store');
         $this->middleware('permission:informe_actualizar')->only('edit', 'store');
+        $this->middleware('permission:informe_ver|informe_crear|informe_actualizar')->only('sendWhatsApp');
         $this->middleware('permission:informe_borrar')->only('destroy', 'destroyDiagnosticReport');
     }
 
@@ -122,6 +127,7 @@ class ReportsController extends Controller
                 'messages' => $report->wasRecentlyCreated ? 'Se ha añadido un nuevo reporte' : 'Actualizado exitosamente',
                 'route' => route('hcl.reports.see', $historia),
                 'route_print' => route('hcl.reports.print', $report->id),
+                'whatsapp' => $this->whatsAppOptions(route('hcl.reports.whatsapp', $id), $report),
             ], 200);
         } catch (\Exception $e) {
             DB::rollBack();
@@ -290,5 +296,12 @@ class ReportsController extends Controller
             ]);
 
         return $pdf->stream("informe-neumológico-{$rp->id}.pdf");
+    }
+
+    public function sendWhatsApp(WhatsAppNumberValidate $request, Report $rp): JsonResponse
+    {
+        $request->merge(['signature' => $request->boolean('firma')]);
+
+        return $this->sendWhatsAppDocument($request, $rp, $this->printReport($request, $rp), "informe-neumologico-{$rp->id}.pdf", 'informe neumológico');
     }
 }

@@ -14,6 +14,7 @@ export const useEnterpriseStore = defineStore('enterprise', {
             pais: '',
             codigo_pais: '',
             telefono: '',
+            whatsapp: '',
             pagina_web: '',
             representante_legal: '',
             slogan: '',
@@ -37,6 +38,8 @@ export const useEnterpriseStore = defineStore('enterprise', {
         activeTab: 'general',
         loading: false,
         savingGeneral: false,
+        savingWhatsApp: false,
+        testingWhatsApp: false,
         uploading: {
             foto_representante: false,
             logo: false,
@@ -114,6 +117,33 @@ export const useEnterpriseStore = defineStore('enterprise', {
             } finally {
                 this.savingGeneral = false;
             }
+        },
+
+        async postWhatsApp(path, telefono, flag) {
+            this[flag] = true;
+            try {
+                const { data } = await axios.post(`${API()}/enterprise/${path}`, { telefono });
+                window.alertNotify?.('success', data.messages);
+                return { success: true, data };
+            } catch (error) {
+                const data = error.response?.data;
+                return {
+                    success: false,
+                    message: data?.errors?.telefono?.[0] || data?.messages || 'No se pudo completar la operación.',
+                };
+            } finally {
+                this[flag] = false;
+            }
+        },
+
+        async saveWhatsApp(telefono) {
+            const result = await this.postWhatsApp('whatsapp', telefono, 'savingWhatsApp');
+            if (result.success) this.enterprise.whatsapp = result.data.whatsapp;
+            return result;
+        },
+
+        testWhatsApp(telefono) {
+            return this.postWhatsApp('whatsapp/test', telefono, 'testingWhatsApp');
         },
 
         async uploadImage({ op, fieldName, file, imageKey }) {

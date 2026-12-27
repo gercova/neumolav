@@ -1,6 +1,7 @@
 <script setup>
 import { onMounted, computed } from 'vue';
 import { useAppointmentFormStore } from '@/stores/appointmentFormStore';
+import { whatsAppSection } from '@/composables/useWhatsAppSend';
 import AppointmentDiagnosticsPicker from './AppointmentDiagnosticsPicker.vue';
 import AppointmentDrugsPicker from './AppointmentDrugsPicker.vue';
 import PreviousRecordsPanel from './PreviousRecordsPanel.vue';
@@ -15,6 +16,7 @@ const set   = (k, v) => store.setField(k, v);
 const submit = async () => {
     const result = await store.submit();
     if (result.ok) {
+        const whatsApp = whatsAppSection(result.whatsapp, { withFormat: true });
         const html = `
             <div class="text-center">
                 <p class="mb-3">Selecciona el formato de impresión:</p>
@@ -33,12 +35,14 @@ const submit = async () => {
                     </a>
                 </div>
             </div>
+            ${whatsApp.html}
         `;
         await window.Swal.fire({
             icon: 'success',
             title: result.message || 'Guardado correctamente',
             html,
             confirmButtonText: 'Aceptar',
+            ...whatsApp.options,
         });
         window.location.href = result.route;
     } else if (result.validation) {

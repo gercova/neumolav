@@ -88,6 +88,7 @@ export const useReportFormStore = defineStore('reportForm', {
                         ok: true,
                         route: data.route,
                         routePrint: data.route_print,
+                        whatsapp: data.whatsapp,
                         message: data.messages,
                     };
                 }

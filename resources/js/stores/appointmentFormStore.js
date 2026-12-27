@@ -120,6 +120,7 @@ export const useAppointmentFormStore = defineStore('appointmentForm', {
                         route: data.route,
                         printA4: data.print_a4,
                         printA5: data.print_a5,
+                        whatsapp: data.whatsapp,
                         message: data.messages,
                     };
                 }
