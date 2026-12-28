@@ -64,13 +64,13 @@ class EnterpriseController extends Controller
             'status' => true,
             'data' => $enterprise,
             'images' => [
-                'foto_representante' => $enterprise->foto_representante ? asset('storage/'.$enterprise->foto_representante) : null,
-                'logo' => $enterprise->logo ? asset('storage/'.$enterprise->logo) : null,
-                'logo_mini' => $enterprise->logo_mini ? asset('storage/'.$enterprise->logo_mini) : null,
-                'logo_receta' => $enterprise->logo_receta ? asset('storage/'.$enterprise->logo_receta) : null,
+                'foto_representante'    => $enterprise->foto_representante ? asset('storage/'.$enterprise->foto_representante) : null,
+                'logo'                  => $enterprise->logo ? asset('storage/'.$enterprise->logo) : null,
+                'logo_mini'             => $enterprise->logo_mini ? asset('storage/'.$enterprise->logo_mini) : null,
+                'logo_receta'           => $enterprise->logo_receta ? asset('storage/'.$enterprise->logo_receta) : null,
             ],
-            'permissions' => [
-                'update' => auth()->user()?->can('empresa_actualizar') ?? false,
+            'permissions'   => [
+                'update'    => auth()->user()?->can('empresa_actualizar') ?? false,
             ],
         ], 200);
     }
@@ -80,9 +80,9 @@ class EnterpriseController extends Controller
         $enterprise = Enterprise::where('id', $request->input('id'))->first() ?: Enterprise::first();
         if (! $enterprise) {
             return response()->json([
-                'status' => false,
-                'type' => 'error',
-                'messages' => 'Empresa no encontrada',
+                'status'    => false,
+                'type'      => 'error',
+                'messages'  => 'Empresa no encontrada',
             ], 404);
         }
 
@@ -103,17 +103,17 @@ class EnterpriseController extends Controller
                         $data['fecha_creacion'] = $fechaCreacion;
                     }
 
-                    $data['nombre_comercial'] = trim((string) ($request->input('nombre_comercial') ?? ''));
-                    $data['razon_social'] = trim((string) ($request->input('razon_social') ?? ''));
-                    $data['representante_legal'] = trim((string) ($request->input('representante_legal') ?? ''));
+                    $data['nombre_comercial']       = trim((string) ($request->input('nombre_comercial') ?? ''));
+                    $data['razon_social']           = trim((string) ($request->input('razon_social') ?? ''));
+                    $data['representante_legal']    = trim((string) ($request->input('representante_legal') ?? ''));
 
                     $enterprise->update($data);
 
                     return response()->json([
-                        'status' => true,
-                        'type' => 'success',
-                        'messages' => 'Información de la empresa actualizada exitosamente',
-                        'data' => $enterprise->fresh(),
+                        'status'    => true,
+                        'type'      => 'success',
+                        'messages'  => 'Información de la empresa actualizada exitosamente',
+                        'data'      => $enterprise->fresh(),
                     ], 200);
 
                 case 2: // Actualizar foto del representante
@@ -122,17 +122,17 @@ class EnterpriseController extends Controller
                         $path = $this->uploadFile($enterprise, 'foto_representante', $file);
 
                         return response()->json([
-                            'status' => true,
-                            'type' => 'success',
-                            'messages' => 'Foto del representante legal actualizada exitosamente',
+                            'status'    => true,
+                            'type'      => 'success',
+                            'messages'  => 'Foto del representante legal actualizada exitosamente',
                             'image_url' => asset('storage/'.$path),
                         ], 200);
                     }
 
                     return response()->json([
-                        'status' => false,
-                        'type' => 'warning',
-                        'messages' => 'No se seleccionó ningún archivo de imagen',
+                        'status'    => false,
+                        'type'      => 'warning',
+                        'messages'  => 'No se seleccionó ningún archivo de imagen',
                     ], 422);
 
                 case 3: // Actualización del logo
@@ -141,17 +141,17 @@ class EnterpriseController extends Controller
                         $path = $this->uploadFile($enterprise, 'logo', $file);
 
                         return response()->json([
-                            'status' => true,
-                            'type' => 'success',
-                            'messages' => 'Logo institucional actualizado exitosamente',
+                            'status'    => true,
+                            'type'      => 'success',
+                            'messages'  => 'Logo institucional actualizado exitosamente',
                             'image_url' => asset('storage/'.$path),
                         ], 200);
                     }
 
                     return response()->json([
-                        'status' => false,
-                        'type' => 'warning',
-                        'messages' => 'No se seleccionó ningún archivo de imagen',
+                        'status'    => false,
+                        'type'      => 'warning',
+                        'messages'  => 'No se seleccionó ningún archivo de imagen',
                     ], 422);
 
                 case 4: // Actualización del mini-logo
@@ -216,9 +216,9 @@ class EnterpriseController extends Controller
         Enterprise::findOrFail(1)->update(['whatsapp' => $request->phone()]);
 
         return response()->json([
-            'status' => true,
-            'messages' => 'Número de WhatsApp guardado',
-            'whatsapp' => $request->phone(),
+            'status'    => true,
+            'messages'  => 'Número de WhatsApp guardado',
+            'whatsapp'  => $request->phone(),
         ]);
     }
 
@@ -244,9 +244,9 @@ class EnterpriseController extends Controller
 
     private function uploadFile(Enterprise $model, string $field, $file): string
     {
-        $previousPath = $model->getRawOriginal($field);
-        $filename = Str::random(10).'.'.$file->extension();
-        $path = $file->storeAs('photos', $filename, 'public');
+        $previousPath   = $model->getRawOriginal($field);
+        $filename       = Str::random(10).'.'.$file->extension();
+        $path           = $file->storeAs('photos', $filename, 'public');
         $model->update([$field => $path]);
 
         if ($previousPath && Storage::disk('public')->exists($previousPath)) {
@@ -256,10 +256,8 @@ class EnterpriseController extends Controller
         return $path;
     }
 
-    public function getEnterprise(): JsonResponse
-    {
+    public function getEnterprise(): JsonResponse {
         $info = Enterprise::where('id', 1)->first() ?: Enterprise::first();
-
         return response()->json(['info' => $info ? [$info] : []], 200);
     }
 

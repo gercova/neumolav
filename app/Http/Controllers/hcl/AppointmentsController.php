@@ -118,7 +118,9 @@ class AppointmentsController extends Controller
         $diagnostic = DB::select('CALL PA_getDiagnosticByAppointment(?)', [$ap->id]);
         $medication = DB::select('CALL PA_getMedicationByAppointment(?)', [$ap->id]);
 
-        return response()->json(compact('ap', 'hc', 'diagnostic', 'medication'), 200);
+        $whatsapp = $this->whatsAppOptions(route('hcl.appointments.whatsapp', $ap->id), $ap);
+
+        return response()->json(compact('ap', 'hc', 'diagnostic', 'medication', 'whatsapp'), 200);
     }
 
     public function store(AppointmentValidate $request): JsonResponse

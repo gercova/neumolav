@@ -99,7 +99,9 @@ class ReportsController extends Controller
         $hc = History::where('id', $rp->id_historia)->first();
         $dx = DB::select('CALL PA_getDiagnosticByReport(?)', [$rp->id]);
 
-        return response()->json(compact('rp', 'hc', 'dx'), 200);
+        $whatsapp = $this->whatsAppOptions(route('hcl.reports.whatsapp', $rp->id), $rp);
+
+        return response()->json(compact('rp', 'hc', 'dx', 'whatsapp'), 200);
     }
 
     public function store(ReportValidate $request): JsonResponse

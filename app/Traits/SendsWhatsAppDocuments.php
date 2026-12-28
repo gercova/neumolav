@@ -20,7 +20,7 @@ use Symfony\Component\HttpFoundation\Response;
 trait SendsWhatsAppDocuments
 {
     /**
-     * Datos que necesita la alerta de guardado para ofrecer el envío.
+     * Datos que necesitan la alerta de guardado y el modal de detalle para ofrecer el envío.
      *
      * @return array{url: string, phone: string, configured: bool, can_sign: bool}
      */

@@ -107,7 +107,9 @@ class ExamsController extends Controller
         $diagnostic = DB::select('CALL PA_getDiagnosticByExam(?)', [$ex->id]);
         $medication = DB::select('CALL PA_getMedicationByExam(?)', [$ex->id]);
 
-        return response()->json(compact('ex', 'hc', 'diagnostic', 'medication'), 200);
+        $whatsapp = $this->whatsAppOptions(route('hcl.exams.whatsapp', $ex->id), $ex);
+
+        return response()->json(compact('ex', 'hc', 'diagnostic', 'medication', 'whatsapp'), 200);
     }
 
     public function viewExamImage(Imagen $image): JsonResponse

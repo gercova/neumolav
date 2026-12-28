@@ -1,6 +1,7 @@
 <script setup>
 import { ref, computed, watch, onBeforeUnmount } from 'vue';
 import axios from 'axios';
+import WhatsAppSendPanel from '@/components/shared/WhatsAppSendPanel.vue';
 
 const props = defineProps({
     visible: {
@@ -227,6 +228,13 @@ const onBackdrop = (e) => {
                             </div>
                         </div>
                     </div>
+
+                    <WhatsAppSendPanel
+                        v-if="detailData?.whatsapp"
+                        :key="detailData.whatsapp.url"
+                        :options="detailData.whatsapp"
+                        with-format
+                    />
 
                     <!-- FOOTER -->
                     <div class="modal-footer py-2 px-4 border-top d-flex justify-content-between align-items-center">

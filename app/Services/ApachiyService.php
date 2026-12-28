@@ -33,24 +33,24 @@ class ApachiyService
      */
     public function lookup(string $document): array
     {
-        $type = strlen($document) === 11 ? 'ruc' : 'dni';
-        $data = $this->request("consulta/{$type}/{$document}");
+        $type   = strlen($document) === 11 ? 'ruc' : 'dni';
+        $data   = $this->request("consulta/{$type}/{$document}");
         $phones = $this->phones($data);
 
         return [
             'form' => [
-                'nombres' => $this->fullName($data),
-                'telefono' => $this->preferredPhone($phones),
-                'email' => $this->email($data['correo'] ?? null),
-                'lugar_residencia' => $this->text($data['direccion'] ?? null, 100),
+                'nombres'           => $this->fullName($data),
+                'telefono'          => $this->preferredPhone($phones),
+                'email'             => $this->email($data['correo'] ?? null),
+                'lugar_residencia'  => $this->text($data['direccion'] ?? null, 100),
                 'ubigeo_residencia' => $this->ubigeo($data['ubigeo'] ?? null),
             ],
             'detail' => [
-                'tipo_documento' => strtoupper($type),
-                'estado' => $this->statusLabel($data['estado_contribuyente'] ?? null, 'ACTIVO'),
-                'condicion' => $this->statusLabel($data['condicion_domicilio'] ?? null, 'HABIDO'),
-                'telefonos' => $phones,
-                'tributos' => collect($data['tributos'] ?? [])
+                'tipo_documento'    => strtoupper($type),
+                'estado'            => $this->statusLabel($data['estado_contribuyente'] ?? null, 'ACTIVO'),
+                'condicion'         => $this->statusLabel($data['condicion_domicilio'] ?? null, 'HABIDO'),
+                'telefonos'         => $phones,
+                'tributos'          => collect($data['tributos'] ?? [])
                     ->map(fn ($tax) => is_array($tax) ? ($tax['codTributo'] ?? null) : $tax)
                     ->filter()->map(fn ($tax) => (string) $tax)->values()->all(),
             ],
@@ -92,11 +92,11 @@ class ApachiyService
         }
 
         return $this->message('sendmedia', $from, [
-            'number' => $to,
+            'number'    => $to,
             'mediatype' => 'document',
-            'media' => base64_encode($content),
-            'filename' => $filename,
-            'caption' => $caption,
+            'media'     => base64_encode($content),
+            'filename'  => $filename,
+            'caption'   => $caption,
         ]);
     }
 
