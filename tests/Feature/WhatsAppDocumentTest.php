@@ -28,7 +28,7 @@ class WhatsAppDocumentTest extends TestCase
     {
         parent::setUp();
         Http::preventStrayRequests();
-        config(['services.apachiy.token' => 'myt_test_token', 'services.apachiy.url' => 'https://apachiy.mytems.cloud']);
+        config(['services.apachiy.token' => 'myt_test_token', 'services.apachiy.whatsapp_token' => null, 'services.apachiy.url' => 'https://apachiy.mytems.cloud']);
         Enterprise::findOrFail(1)->update(['whatsapp' => '51900000001']);
         $this->patient = $this->syntheticPatient(['telefono' => '911-222-333']);
     }
@@ -154,10 +154,24 @@ class WhatsAppDocumentTest extends TestCase
             'unknown line' => [404, 'instance_not_found', 409, 'instance_not_found'],
             'disconnected' => [409, 'instance_disconnected', 409, 'instance_disconnected'],
             'bad token' => [401, 'unauthorized', 503, 'unauthorized'],
+            'token without permission' => [403, 'forbidden', 503, 'forbidden'],
             'expired plan' => [403, 'service_expired', 503, 'service_expired'],
             'quota' => [429, 'monthly_limit_reached', 503, 'monthly_limit_reached'],
             'may have been delivered' => [502, 'provider_error', 502, 'unconfirmed'],
         ];
+    }
+
+    public function test_messages_use_the_whatsapp_token_and_fall_back_to_the_general_one(): void
+    {
+        $this->fakeSuccess();
+        $apachiy = app(ApachiyService::class);
+
+        $apachiy->sendText('51900000001', '51911222333', 'general');
+        config(['services.apachiy.whatsapp_token' => 'myt_test_whatsapp']);
+        $apachiy->sendText('51900000001', '51911222333', 'propio');
+
+        Http::assertSent(fn (Request $request) => $request['text'] === 'general' && $request->hasHeader('Authorization', 'Bearer myt_test_token'));
+        Http::assertSent(fn (Request $request) => $request['text'] === 'propio' && $request->hasHeader('Authorization', 'Bearer myt_test_whatsapp'));
     }
 
     public function test_a_timeout_is_reported_as_unconfirmed(): void
