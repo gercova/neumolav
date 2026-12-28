@@ -36,13 +36,26 @@ use Illuminate\Support\Facades\Route;
 | be assigned to the "web" middleware group. Make something great!
 |
 */
-Route::get('/', [HomePageController::class, 'index']);
-Route::get('/post/{url}', [HomePageController::class, 'show'])->name('post.show');
-Route::get('/posts/{tags?}', [HomePageController::class, 'posts'])->name('posts');
-Route::get('/nosotros', [HomePageController::class, 'aboutus'])->name('nosotros');
-Route::get('/contacto', [HomePageController::class, 'contact'])->name('contact');
-Route::post('/contacto', [HomePageController::class, 'sendContact'])->name('send-contact');
-Route::post('/sendmail', [HomePageController::class, 'storeMail'])->name('sendmail');
+/**
+ * SITIO PÚBLICO (SPA)
+ */
+Route::controller(HomePageController::class)->group(function () {
+    Route::get('/', 'index');
+    Route::get('/post/{url}', 'show')->name('post.show');
+    Route::get('/posts/{tags?}', 'posts')->name('posts');
+    Route::get('/nosotros', 'aboutus')->name('nosotros');
+    Route::get('/contacto', 'contact')->name('contact');
+    Route::get('/sitemap.xml', 'sitemap')->name('sitemap');
+    // Mismas vistas en JSON para la navegación de la SPA
+    Route::prefix('sitio/datos')->group(function () {
+        Route::get('/', 'index');
+        Route::get('/post/{url}', 'show');
+        Route::get('/posts/{tags?}', 'posts');
+        Route::get('/nosotros', 'aboutus');
+        Route::get('/contacto', 'contact');
+    });
+    Route::post('/reservar-cita', 'preRegister')->middleware('throttle:6,1')->name('pre-register');
+});
 /**
  * LOGIN
  */

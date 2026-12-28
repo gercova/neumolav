@@ -13,7 +13,8 @@ watch(term, (v) => {
 </script>
 
 <template>
-    <div class="input-group" style="max-width: 360px;">
+    <div class="d-flex flex-wrap align-items-center">
+    <div class="input-group mr-3" style="max-width: 360px;">
         <div class="input-group-prepend">
             <span class="input-group-text">
                 <i class="bi bi-search"></i>
@@ -29,6 +30,17 @@ watch(term, (v) => {
             <button class="btn btn-outline-secondary" type="button" title="Limpiar búsqueda" @click="term = ''">
                 <i class="bi bi-x"></i>
             </button>
+        </div>
+    </div>
+        <div class="custom-control custom-switch my-1">
+            <input
+                id="only-pre-registered"
+                type="checkbox"
+                class="custom-control-input"
+                :checked="store.onlyPreRegistered"
+                @change="store.setOnlyPreRegistered($event.target.checked)"
+            >
+            <label class="custom-control-label font-weight-normal" for="only-pre-registered">Solo pre-registros</label>
         </div>
     </div>
 </template>

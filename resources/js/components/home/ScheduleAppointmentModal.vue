@@ -165,7 +165,10 @@ const onDniEnter = (e) => {
                                          @click="modals.selectPatient(p)">
                                         <div class="d-flex justify-content-between align-items-center">
                                             <div>
-                                                <div class="font-weight-bold text-dark">{{ p.nombres }}</div>
+                                                <div class="font-weight-bold text-dark">
+                                                    {{ p.nombres }}
+                                                    <span v-if="p.pre_registro" class="badge badge-warning ml-1">Pre-registro</span>
+                                                </div>
                                                 <div class="small text-muted">
                                                     DNI: <span class="badge badge-light border">{{ p.dni }}</span>
                                                     | Celular: {{ p.telefono }} | Edad: {{ p.edad }}

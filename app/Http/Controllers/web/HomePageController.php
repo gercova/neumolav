@@ -3,131 +3,78 @@
 namespace App\Http\Controllers\web;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\ReservationValidate;
-use App\Mail\CitaSolicitada;
-use App\Models\Enterprise;
-use App\Models\Post;
-use App\Models\Reservation;
-use Exception;
+use App\Http\Requests\PreRegistrationValidate;
+use App\Services\PreRegistrationService;
+use App\Services\PublicSiteService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Facades\Mail;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 
+/**
+ * Sitio público. Cada vista responde HTML en su URL y JSON en la misma URL con el
+ * prefijo "sitio/datos", que es lo que pide la SPA al navegar.
+ */
 class HomePageController extends Controller
 {
-    public function index(): View
-    {
-        $enterprise = Enterprise::where('id', 1)->get();
-        $posts = $this->getPosts(3);
+    public function __construct(private PublicSiteService $site) {}
 
-        return view('homepage.index', compact('enterprise', 'posts'));
+    public function index(Request $request): View|JsonResponse
+    {
+        return $this->respond($request, $this->site->home());
     }
 
-    public function getPosts($quantity = null)
+    public function posts(Request $request, ?string $tags = null): View|JsonResponse
     {
-        $query = Post::query();
-        if ($quantity !== null) {
-            $query->join('users', 'post.autor_post', '=', 'users.id')
-                ->join('post_type as pt', 'post.type_id', '=', 'pt.id')
-                ->join('especialidades', 'users.specialty', '=', 'especialidades.id')
-                ->select('post.*', 'users.*', 'pt.description as tipo', 'especialidades.descripcion as especialidad')
-                ->where('post.deleted_at', null)
-                ->orderBy('post.id', 'asc')
-                ->limit($quantity);
+        return $this->respond($request, $this->site->posts($tags));
+    }
+
+    public function show(Request $request, string $url): View|JsonResponse
+    {
+        return $this->respond($request, $this->site->post($url));
+    }
+
+    public function aboutus(Request $request): View|JsonResponse
+    {
+        return $this->respond($request, $this->site->about());
+    }
+
+    public function contact(Request $request): View|JsonResponse
+    {
+        return $this->respond($request, $this->site->contact());
+    }
+
+    /**
+     * Guarda la solicitud y devuelve el enlace de WhatsApp. La respuesta es la misma
+     * exista o no el paciente, para no revelar quién se atiende en el consultorio.
+     */
+    public function preRegister(PreRegistrationValidate $request, PreRegistrationService $preRegistration): JsonResponse
+    {
+        $data = $request->safe()->except(['consentimiento', 'referencia_web']);
+        $preRegistration->register($data);
+
+        return response()->json([
+            'status' => true,
+            'whatsapp_url' => $preRegistration->whatsAppUrl($data),
+        ], 201);
+    }
+
+    public function sitemap(): Response
+    {
+        return response()
+            ->view('homepage.sitemap', ['urls' => $this->site->sitemap()])
+            ->header('Content-Type', 'application/xml');
+    }
+
+    /**
+     * @param  array{name: string, seo: array<string, mixed>, data: array<string, mixed>}  $page
+     */
+    private function respond(Request $request, array $page): View|JsonResponse
+    {
+        if ($request->is('sitio/datos*')) {
+            return response()->json($page)->header('X-Robots-Tag', 'noindex');
         }
 
-        $posts = $query->get();
-
-        return $posts;
-    }
-
-    public function recentPosts($quantity, $url)
-    {
-        if ($url === null) {
-            $posts = Post::query()
-                ->orderBy('id', 'asc')
-                ->where('type_id', 1)
-                ->where('id', '<>', 21)
-                ->where('deleted_at', null)
-                ->limit($quantity)
-                ->get();
-        } else {
-            $posts = Post::query()
-                ->orderBy('id', 'asc')
-                ->where('type_id', 1)
-                ->where('url', '<>', $url)
-                ->where('id', '<>', 21)
-                ->where('deleted_at', null)
-                ->limit($quantity)
-                ->get();
-        }
-
-        return $posts;
-    }
-
-    public function storeMail(ReservationValidate $request): JsonResponse
-    {
-        try {
-            // Guardar en base de datos
-            $validated = $request->validated();
-            $cita = Reservation::create($validated);
-            // Enviar correo
-            Mail::to('atencion-citas@neumotar.com')->send(new CitaSolicitada($cita));
-
-            return response()->json([
-                'status' => true,
-                'message' => '¡En buena hora!',
-                'text' => 'En breve nos contactaremos con usted.',
-                'type' => 'success',
-            ]);
-
-        } catch (Exception $e) {
-            return response()->json([
-                'status' => false,
-                'message' => 'Error al procesar la solicitud',
-                'text' => $e->getMessage(),
-                'type' => 'error',
-            ], 500);
-        }
-    }
-
-    public function posts($tags = null): View
-    {
-        if (! empty($tags)) {
-            $posts = Post::where('etiquetas', 'like', '%'.$tags.'%')
-                ->join('post_type as pt', 'post.type_id', '=', 'pt.id')
-                ->where('post.id', '<>', 21)
-                ->select('post.*', 'pt.description as tipo')
-                ->get();
-        } else {
-            $posts = Post::join('post_type as pt', 'post.type_id', '=', 'pt.id')
-                ->select('post.*', 'pt.description as tipo')
-                ->where('post.id', '<>', 21)
-                ->get();
-        }
-
-        return view('homepage.posts', compact('posts'));
-    }
-
-    public function show($url): View
-    {
-        $recentPost = $this->recentPosts(2, $url);
-        $post = Post::join('users', 'post.autor_post', '=', 'users.id')
-            ->join('post_type as pt', 'post.type_id', '=', 'pt.id')
-            ->join('especialidades', 'users.specialty', '=', 'especialidades.id')
-            ->select('post.*', 'users.*', 'pt.description as tipo', 'especialidades.descripcion as especialidad')
-            ->where('url', $url)
-            ->where('post.id', '<>', 21)
-            ->firstOrFail();
-
-        return view('homepage.post', compact('recentPost', 'post'));
-    }
-
-    public function aboutus(): View
-    {
-        $post = Post::where('id', 21)->firstOrFail();
-        $recentPost = $this->recentPosts(2, null);
-
-        return view('homepage.aboutus', compact('post', 'recentPost'));
+        return view('homepage.app', ['page' => $page, 'shell' => $this->site->shell()]);
     }
 }

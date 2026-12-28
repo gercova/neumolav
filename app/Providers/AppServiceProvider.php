@@ -4,7 +4,6 @@ namespace App\Providers;
 
 use App\Contracts\RadiologyAiClientInterface;
 use App\Models\Enterprise;
-use App\Models\Post;
 use App\Models\Radiografia;
 use App\Observers\RadiografiaObserver;
 use App\Services\Radiology\GuzzleRadiologyAiClient;
@@ -32,12 +31,6 @@ class AppServiceProvider extends ServiceProvider
         View::composer('layouts.app', function ($view) {
             $enterprise = Enterprise::findOrFail(1);
             $view->with(['enterprise' => $enterprise]);
-        });
-
-        View::composer('homepage.app', function ($view) {
-            $enterprise = Enterprise::findOrFail(1);
-            $recentPost = Post::where('id', '<>', 21)->orderBy('id', 'desc')->limit(2)->get();
-            $view->with(['enterprise' => $enterprise, 'recentPost' => $recentPost]);
         });
 
         Carbon::setLocale('es'); // Español global

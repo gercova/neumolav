@@ -53,7 +53,7 @@ const openQuickView = (record) => {
                         <i class="bi bi-folder-x text-muted" style="font-size: 2.5rem; opacity: .5;"></i>
                         <h6 class="text-dark font-weight-bold mt-2 mb-1">Sin resultados</h6>
                         <p class="text-muted small mb-0">
-                            {{ store.search ? 'No se encontraron pacientes con esa búsqueda.' : 'Aún no hay historias clínicas registradas.' }}
+                            {{ store.search || store.onlyPreRegistered ? 'No se encontraron pacientes con esa búsqueda.' : 'Aún no hay historias clínicas registradas.' }}
                         </p>
                     </td>
                 </tr>
@@ -61,7 +61,14 @@ const openQuickView = (record) => {
                 <tr v-else v-for="h in items" :key="h.id">
                     <td class="text-muted small">{{ h.fecha }}</td>
                     <td><span class="badge badge-light border">{{ h.dni }}</span></td>
-                    <td class="font-weight-bold text-dark">{{ h.nombres }}</td>
+                    <td class="font-weight-bold text-dark">
+                        {{ h.nombres }}
+                        <span
+                            v-if="Number(h.pre_registro)"
+                            class="badge badge-warning ml-1"
+                            title="Creada desde la web. Complete la ficha para convertirla en historia clínica."
+                        >Pre-registro</span>
+                    </td>
                     <td class="text-muted small">{{ h.fecha_nacimiento }}</td>
                     <td><span class="badge badge-info">{{ h.edad }}</span></td>
                     <td class="text-muted small">{{ h.sexo }}</td>
