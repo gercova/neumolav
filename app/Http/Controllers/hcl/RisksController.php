@@ -101,7 +101,9 @@ class RisksController extends Controller
     {
         $hc = History::where('id', $rk->id_historia)->first();
 
-        return response()->json(compact('rk', 'hc'), 200);
+        $whatsapp = $this->whatsAppOptions(route('hcl.risks.whatsapp', $rk->id), $rk);
+
+        return response()->json(compact('rk', 'hc', 'whatsapp'), 200);
     }
 
     public function store(RiskValidate $request): JsonResponse

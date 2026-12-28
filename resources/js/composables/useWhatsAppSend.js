@@ -38,6 +38,27 @@ const NOT_CONFIGURED = `
 `;
 
 /**
+ * Envía el documento. Nunca reintenta: un reintento puede duplicar el mensaje.
+ *
+ * @param {string} url
+ * @param {{telefono: string, formato: string|null, firma: boolean}} payload
+ * @returns {Promise<{success: boolean, message: string}>}
+ */
+export async function sendWhatsAppDocument(url, payload) {
+    try {
+        const { data } = await axios.post(url, payload);
+        return { success: true, message: data.messages };
+    } catch (error) {
+        const data = error.response?.data;
+        return {
+            success: false,
+            message: data?.errors?.telefono?.[0] || data?.messages
+                || 'No se pudo confirmar el envío. Revise el chat antes de reenviar.',
+        };
+    }
+}
+
+/**
  * Opciones de SweetAlert para ofrecer el envío del documento recién guardado.
  *
  * @param {{url: string, phone: string, configured: boolean, can_sign: boolean}|undefined} whatsapp
@@ -66,24 +87,14 @@ export function whatsAppSection(whatsapp, { withFormat = false } = {}) {
             button.disabled = true;
             confirm.disabled = true;
             show('Enviando documento…', 'muted');
-            try {
-                const { data } = await axios.post(whatsapp.url, {
-                    telefono: phone.value,
-                    formato: find('wa-format')?.value ?? null,
-                    firma: find('wa-sign')?.checked ?? false,
-                });
-                show(data.messages, 'success');
-            } catch (error) {
-                const data = error.response?.data;
-                show(
-                    data?.errors?.telefono?.[0] || data?.messages
-                        || 'No se pudo confirmar el envío. Revise el chat antes de reenviar.',
-                    'danger'
-                );
-            } finally {
-                button.disabled = false;
-                confirm.disabled = false;
-            }
+            const { success, message } = await sendWhatsAppDocument(whatsapp.url, {
+                telefono: phone.value,
+                formato: find('wa-format')?.value ?? null,
+                firma: find('wa-sign')?.checked ?? false,
+            });
+            show(message, success ? 'success' : 'danger');
+            button.disabled = false;
+            confirm.disabled = false;
         };
 
         button.addEventListener('click', send);

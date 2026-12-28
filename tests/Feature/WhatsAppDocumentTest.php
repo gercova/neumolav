@@ -108,6 +108,24 @@ class WhatsAppDocumentTest extends TestCase
         $this->actingAs($user)->postJson('/admin/risks/store', $payload)->assertOk()->assertJsonPath('whatsapp.configured', false);
     }
 
+    /**
+     * @dataProvider documents
+     *
+     * @param  array<int, string>  $permissions
+     */
+    public function test_detail_offers_whatsapp_with_the_patient_phone(string $module, string $model, array $permissions): void
+    {
+        $record = $this->record($model);
+        $user = $this->clinicianWith([$permissions[0], str_replace('_crear', '_ver', $permissions[1])]);
+
+        $this->actingAs($user)->getJson("/admin/{$module}/viewDetail/{$record->id}")->assertOk()->assertJson(['whatsapp' => [
+            'url' => route("hcl.{$module}.whatsapp", $record->id), 'phone' => '911-222-333', 'configured' => true, 'can_sign' => false,
+        ]]);
+
+        Enterprise::findOrFail(1)->update(['whatsapp' => null]);
+        $this->actingAs($user)->getJson("/admin/{$module}/viewDetail/{$record->id}")->assertOk()->assertJsonPath('whatsapp.configured', false);
+    }
+
     public function test_nothing_is_sent_without_a_configured_number_or_with_an_invalid_one(): void
     {
         Http::fake();
