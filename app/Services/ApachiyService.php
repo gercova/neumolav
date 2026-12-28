@@ -112,6 +112,7 @@ class ApachiyService
 
     /**
      * No se reintenta nunca: la API avisa que un reintento puede duplicar el mensaje.
+     * Apachiy da permisos por token: el de API Consulta no puede enviar mensajes.
      *
      * @param  array<string, string>  $payload
      */
@@ -121,7 +122,7 @@ class ApachiyService
             throw new ApachiyException('not_configured', 'Configure el número de WhatsApp en Empresa antes de enviar.', 422);
         }
 
-        $token = config('services.apachiy.token');
+        $token = config('services.apachiy.whatsapp_token') ?: config('services.apachiy.token');
 
         if (empty($token)) {
             throw new ApachiyException('not_configured', 'El servicio de WhatsApp no está configurado.', 503);
@@ -150,7 +151,9 @@ class ApachiyService
             'invalid_request' => new ApachiyException($code, 'WhatsApp rechazó los datos del envío. Verifique el número.', 422),
             'monthly_limit_reached' => new ApachiyException($code, 'Se agotó el cupo mensual de mensajes.', 503),
             'rate_limited' => new ApachiyException($code, 'Demasiados envíos seguidos. Espere unos segundos e intente de nuevo.', 503),
-            'unauthorized', 'forbidden', 'service_expired', 'service_inactive' => new ApachiyException($code, 'El servicio de WhatsApp rechazó el acceso: revise el plan y los permisos del token en Apachiy.', 503),
+            'unauthorized' => new ApachiyException($code, 'El token de WhatsApp no es válido o ya venció. Avise al administrador.', 503),
+            'forbidden' => new ApachiyException($code, 'El token configurado no tiene permiso para enviar mensajes: use el token de API WhatsApp de Apachiy. Avise al administrador.', 503),
+            'service_expired', 'service_inactive' => new ApachiyException($code, 'El plan de WhatsApp está vencido o inactivo. Revíselo en el panel de Apachiy.', 503),
             default => $response->clientError()
                 ? new ApachiyException($code, 'No se pudo enviar el mensaje por WhatsApp.', 503)
                 : $this->unconfirmed(),

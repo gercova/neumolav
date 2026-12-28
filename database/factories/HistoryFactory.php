@@ -50,7 +50,7 @@ class HistoryFactory extends Factory
         return [
             'id_td' => 1,
             'dni' => '99'.$faker->unique()->numerify('######'),
-            'nombres' => mb_strtoupper($faker->lastName().' '.$faker->lastName().' '.$faker->firstName($sex === 'M' ? 'male' : 'female')),
+            'nombres' => mb_strtoupper($faker->lastName().' '.$faker->lastName().' '.trim($faker->firstName($sex === 'M' ? 'male' : 'female'))),
             'fecha_nacimiento' => $faker->dateTimeBetween('-90 years', '-2 years')->format('Y-m-d'),
             'id_sexo' => $sex,
             'telefono' => '9'.$faker->numerify('########'),

@@ -19,7 +19,7 @@ class HistoryDocumentLookupTest extends TestCase
     {
         parent::setUp();
         Http::preventStrayRequests();
-        config(['services.apachiy.token' => 'myt_test_token', 'services.apachiy.url' => 'https://apachiy.mytems.cloud']);
+        config(['services.apachiy.token' => 'myt_test_token', 'services.apachiy.whatsapp_token' => 'myt_test_whatsapp', 'services.apachiy.url' => 'https://apachiy.mytems.cloud']);
     }
 
     public function test_dni_lookup_maps_every_field_and_ignores_reniec_ubigeo_code(): void
