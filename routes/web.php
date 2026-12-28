@@ -164,6 +164,7 @@ Route::middleware(['auth', 'prevent.back'])->group(function () {
             Route::get('/exams/listMedication/{ex}', [ExamsController::class, 'listOfMedicationByExam']);
             Route::get('/exams/listImg/{ex}', [ExamsController::class, 'listOfImagesByExam']);
             Route::get('/exams/print/{ex}/{format}', [ExamsController::class, 'printPrescription'])->name('hcl.exams.print');
+            Route::post('/exams/whatsapp/{ex}', [ExamsController::class, 'sendWhatsApp'])->name('hcl.exams.whatsapp');
             Route::delete('/exams/delete/{ex}', [ExamsController::class, 'destroy']);
             Route::post('/exams/list-histories', [ExamsController::class, 'listHistories']);
             Route::delete('/ex-dx/delete/{dx}', [ExamsController::class, 'destroyExamDiagnostic']);
@@ -183,6 +184,7 @@ Route::middleware(['auth', 'prevent.back'])->group(function () {
             Route::get('/appointments/listMedication/{ap}', [AppointmentsController::class, 'listOfMedicationByApp']);
             Route::post('/appointments/view-table', [AppointmentsController::class, 'viewTable']);
             Route::get('/appointments/print/{ap}/{format}', [AppointmentsController::class, 'printPrescription'])->name('hcl.appointments.print');
+            Route::post('/appointments/whatsapp/{ap}', [AppointmentsController::class, 'sendWhatsApp'])->name('hcl.appointments.whatsapp');
             Route::post('/appointments/store', [AppointmentsController::class, 'store']);
             Route::delete('/appointments/delete/{ap}', [AppointmentsController::class, 'destroy']);
             Route::delete('/ap-dx/delete/{dx}', [AppointmentsController::class, 'destroyDiagnosticAppointment']);
@@ -202,6 +204,7 @@ Route::middleware(['auth', 'prevent.back'])->group(function () {
             Route::get('/reports/listReports/{hc}', [ReportsController::class, 'listReportsByDNI']);
             Route::get('/reports/listDiagnostic/{rp}', [ReportsController::class, 'listOfDiagnosticsByReport']);
             Route::get('/reports/print/{rp}', [ReportsController::class, 'printReport'])->name('hcl.reports.print');
+            Route::post('/reports/whatsapp/{rp}', [ReportsController::class, 'sendWhatsApp'])->name('hcl.reports.whatsapp');
             Route::delete('/reports/delete/{rp}', [ReportsController::class, 'destroy']);
             Route::delete('/rp-dx/delete/{dx}', [ReportsController::class, 'destroyDiagnosticReport']);
         });
@@ -216,6 +219,7 @@ Route::middleware(['auth', 'prevent.back'])->group(function () {
             Route::get('/risks/list/{hc}', [RisksController::class, 'listRisks']);
             Route::get('/risks/listRisks/{hc}', [RisksController::class, 'listRisksByDNI']);
             Route::get('/risks/print/{rk}', [RisksController::class, 'printRiskReport'])->name('hcl.risks.print');
+            Route::post('/risks/whatsapp/{rk}', [RisksController::class, 'sendWhatsApp'])->name('hcl.risks.whatsapp');
             Route::post('/risks/store', [RisksController::class, 'store']);
             Route::delete('/risks/delete/{rk}', [RisksController::class, 'destroy']);
         });
@@ -273,6 +277,8 @@ Route::middleware(['auth', 'prevent.back'])->group(function () {
         Route::middleware(['permission:empresa'])->group(function () {
             Route::get('/enterprise/data', [EnterpriseController::class, 'getData']);
             Route::post('/enterprise/store', [EnterpriseController::class, 'store']);
+            Route::post('/enterprise/whatsapp', [EnterpriseController::class, 'updateWhatsApp'])->name('business.enterprise.whatsapp');
+            Route::post('/enterprise/whatsapp/test', [EnterpriseController::class, 'testWhatsApp'])->name('business.enterprise.whatsapp.test');
             Route::get('/enterprise', [EnterpriseController::class, 'index'])->name('business.enterprise');
         });
         // MÓDULO DE PUBLICACIONES

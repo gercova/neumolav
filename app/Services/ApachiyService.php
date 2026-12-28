@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Exceptions\ApachiyException;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -11,10 +12,15 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
 /**
- * Consulta de DNI y RUC en Apachiy (https://apachiy.mytems.cloud/documentacion).
+ * Consulta de DNI/RUC y envío de WhatsApp con Apachiy (https://apachiy.mytems.cloud/documentacion).
  */
 class ApachiyService
 {
+    /** El mensaje pudo haberse entregado: reenviarlo podría duplicarlo. */
+    public const UNCONFIRMED = 'unconfirmed';
+
+    private const MAX_FILE_BYTES = 8 * 1024 * 1024;
+
     /**
      * Consulta un DNI (8 dígitos) o RUC (11 dígitos).
      *
@@ -52,6 +58,139 @@ class ApachiyService
     }
 
     /**
+     * Lleva un número a código de país + dígitos. Un celular peruano (9 dígitos) recibe el 51;
+     * los de otros países deben empezar con "+".
+     */
+    public static function normalizePhone(string $phone): ?string
+    {
+        $phone = trim($phone);
+        $digits = preg_replace('/[\s().-]/', '', ltrim($phone, '+'));
+
+        if (! ctype_digit($digits)) {
+            return null;
+        }
+
+        return match (true) {
+            preg_match('/^519\d{8}$/', $digits) === 1 => $digits,
+            str_starts_with($phone, '+') => preg_match('/^(?!51)[1-9]\d{7,14}$/', $digits) === 1 ? $digits : null,
+            preg_match('/^9\d{8}$/', $digits) === 1 => '51'.$digits,
+            default => null,
+        };
+    }
+
+    /**
+     * Envía un PDF. $from es el número vinculado en Apachiy.
+     *
+     * @return ?string Identificador del mensaje
+     *
+     * @throws ApachiyException
+     */
+    public function sendDocument(string $from, string $to, string $content, string $filename, string $caption): ?string
+    {
+        if (strlen($content) > self::MAX_FILE_BYTES) {
+            throw new ApachiyException('file_too_large', 'El documento supera los 8 MB que permite el envío por WhatsApp.', 422);
+        }
+
+        return $this->message('sendmedia', $from, [
+            'number' => $to,
+            'mediatype' => 'document',
+            'media' => base64_encode($content),
+            'filename' => $filename,
+            'caption' => $caption,
+        ]);
+    }
+
+    /**
+     * @return ?string Identificador del mensaje
+     *
+     * @throws ApachiyException
+     */
+    public function sendText(string $from, string $to, string $text): ?string
+    {
+        return $this->message('sendtext', $from, ['number' => $to, 'text' => $text]);
+    }
+
+    /**
+     * No se reintenta nunca: la API avisa que un reintento puede duplicar el mensaje.
+     *
+     * @param  array<string, string>  $payload
+     */
+    private function message(string $endpoint, string $from, array $payload): ?string
+    {
+        if ($from === '') {
+            throw new ApachiyException('not_configured', 'Configure el número de WhatsApp en Empresa antes de enviar.', 422);
+        }
+
+        $token = config('services.apachiy.token');
+
+        if (empty($token)) {
+            throw new ApachiyException('not_configured', 'El servicio de WhatsApp no está configurado.', 503);
+        }
+
+        try {
+            $response = $this->client($token, (int) config('services.apachiy.whatsapp_timeout'))
+                ->post("message/{$endpoint}/{$from}", $payload);
+        } catch (ConnectionException) {
+            Log::warning('Apachiy: envío de WhatsApp sin respuesta');
+
+            throw $this->unconfirmed();
+        }
+
+        if ($response->successful() && $response->json('success') === true) {
+            $id = $response->json('data.provider_id');
+
+            return is_scalar($id) ? (string) $id : null;
+        }
+
+        $code = $this->logRejection($response);
+
+        throw match ($code) {
+            'instance_not_found' => new ApachiyException($code, 'El número configurado en Empresa no está vinculado en Apachiy.', 409),
+            'instance_disconnected', 'instance_unavailable' => new ApachiyException($code, 'El WhatsApp de la empresa está desconectado. Vuelva a vincularlo en el panel de Apachiy.', 409),
+            'invalid_request' => new ApachiyException($code, 'WhatsApp rechazó los datos del envío. Verifique el número.', 422),
+            'monthly_limit_reached' => new ApachiyException($code, 'Se agotó el cupo mensual de mensajes.', 503),
+            'rate_limited' => new ApachiyException($code, 'Demasiados envíos seguidos. Espere unos segundos e intente de nuevo.', 503),
+            'unauthorized', 'forbidden', 'service_expired', 'service_inactive' => new ApachiyException($code, 'El servicio de WhatsApp rechazó el acceso: revise el plan y los permisos del token en Apachiy.', 503),
+            default => $response->clientError()
+                ? new ApachiyException($code, 'No se pudo enviar el mensaje por WhatsApp.', 503)
+                : $this->unconfirmed(),
+        };
+    }
+
+    private function unconfirmed(): ApachiyException
+    {
+        return new ApachiyException(
+            self::UNCONFIRMED,
+            'No se pudo confirmar el envío. Revise el chat antes de reenviar: el mensaje pudo haberse entregado.',
+            502
+        );
+    }
+
+    private function client(string $token, int $timeout): PendingRequest
+    {
+        return Http::withToken($token)
+            ->acceptJson()
+            ->baseUrl(rtrim((string) config('services.apachiy.url'), '/').'/api/v1')
+            ->connectTimeout(5)
+            ->timeout($timeout);
+    }
+
+    private function logRejection(Response $response): string
+    {
+        $code = (string) ($response->json('error.code') ?? 'unknown');
+
+        if ($code !== 'not_found') {
+            Log::warning('Apachiy: solicitud rechazada', [
+                'status' => $response->status(),
+                'code' => $code,
+                'request_id' => $response->json('request_id'),
+            ]);
+        }
+
+        return $code;
+    }
+
+    /**
      * @return array<string, mixed>
      */
     private function request(string $path): array
@@ -63,11 +202,7 @@ class ApachiyService
         }
 
         try {
-            $response = Http::withToken($token)
-                ->acceptJson()
-                ->connectTimeout(5)
-                ->timeout((int) config('services.apachiy.timeout'))
-                ->get(rtrim((string) config('services.apachiy.url'), '/').'/api/v1/'.$path);
+            $response = $this->client($token, (int) config('services.apachiy.timeout'))->get($path);
         } catch (ConnectionException) {
             Log::warning('Apachiy: sin conexión');
 
@@ -86,15 +221,7 @@ class ApachiyService
      */
     private function toException(Response $response): ApachiyException
     {
-        $code = (string) ($response->json('error.code') ?? 'unknown');
-
-        if ($code !== 'not_found') {
-            Log::warning('Apachiy: solicitud rechazada', [
-                'status' => $response->status(),
-                'code' => $code,
-                'request_id' => $response->json('request_id'),
-            ]);
-        }
+        $code = $this->logRejection($response);
 
         return match ($code) {
             'not_found' => new ApachiyException($code, 'Documento no encontrado. Ingrese los datos manualmente.', 404),

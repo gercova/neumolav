@@ -5,6 +5,7 @@ namespace Tests\Feature\Characterization;
 use App\Models\Appointment;
 use App\Models\DiagnosticAppointment;
 use App\Models\Drug;
+use App\Models\Enterprise;
 use App\Models\History;
 use App\Models\MedicationAppointment;
 use Database\Factories\DiagnosticFactory;
@@ -45,6 +46,12 @@ class AppointmentsStoreCharacterizationTest extends TestCase
             'messages' => 'Se ha registrado un nuevo control',
             'route' => route('hcl.appointments.see', $patient->id),
             'print_a5' => route('hcl.appointments.print', [$appointment->id, 'a5']),
+            'whatsapp' => [
+                'url' => route('hcl.appointments.whatsapp', $appointment->id),
+                'phone' => $patient->telefono,
+                'configured' => ! empty(Enterprise::findOrFail(1)->whatsapp),
+                'can_sign' => false,
+            ],
             'print_a4' => route('hcl.appointments.print', [$appointment->id, 'a4']),
         ]);
 

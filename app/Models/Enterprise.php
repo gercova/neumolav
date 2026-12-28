@@ -29,6 +29,7 @@ class Enterprise extends Model
         'pais',
         'codigo_pais',
         'telefono',
+        'whatsapp',
         'pagina_web',
         'representante_legal',
         'foto_representante',

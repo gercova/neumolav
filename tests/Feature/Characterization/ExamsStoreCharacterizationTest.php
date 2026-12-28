@@ -4,6 +4,7 @@ namespace Tests\Feature\Characterization;
 
 use App\Models\DiagnosticExam;
 use App\Models\Drug;
+use App\Models\Enterprise;
 use App\Models\Exam;
 use App\Models\History;
 use App\Models\Imagen;
@@ -58,6 +59,12 @@ class ExamsStoreCharacterizationTest extends TestCase
             'route' => route('hcl.exams.see', $patient->id),
             'print_a4' => route('hcl.exams.print', [$exam->id, 'a4']),
             'print_a5' => route('hcl.exams.print', [$exam->id, 'a5']),
+            'whatsapp' => [
+                'url' => route('hcl.exams.whatsapp', $exam->id),
+                'phone' => $patient->telefono,
+                'configured' => ! empty(Enterprise::findOrFail(1)->whatsapp),
+                'can_sign' => false,
+            ],
         ]);
 
         $this->assertSame('120/80', $exam->ta);

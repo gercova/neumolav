@@ -52,5 +52,6 @@ return [
         'token' => env('APACHIY_TOKEN'),
         'url' => env('APACHIY_URL', 'https://apachiy.mytems.cloud'),
         'timeout' => (int) env('APACHIY_TIMEOUT', 20),
+        'whatsapp_timeout' => (int) env('APACHIY_WHATSAPP_TIMEOUT', 60),
     ],
 ];

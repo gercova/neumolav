@@ -4,6 +4,7 @@ namespace App\Http\Controllers\hcl;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ExamValidate;
+use App\Http\Requests\WhatsAppNumberValidate;
 use App\Http\Resources\ImageResource;
 use App\Models\DiagnosticExam;
 use App\Models\Enterprise;
@@ -13,6 +14,7 @@ use App\Models\History;
 use App\Models\Imagen;
 use App\Models\MedicationExam;
 use App\Services\Radiology\ExamRadiographRegistrar;
+use App\Traits\SendsWhatsAppDocuments;
 use Barryvdh\DomPDF\Facade\Pdf as PDF;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
@@ -24,6 +26,8 @@ use Illuminate\Support\Facades\Storage;
 
 class ExamsController extends Controller
 {
+    use SendsWhatsAppDocuments;
+
     public function __construct()
     {
         $this->middleware(['auth', 'prevent.back']);
@@ -31,6 +35,7 @@ class ExamsController extends Controller
         $this->middleware('permission:examen_ver')->only('seeExams', 'listExams', 'viewDetail');
         $this->middleware('permission:examen_crear')->only('add', 'store');
         $this->middleware('permission:examen_crear')->only('edit', 'store');
+        $this->middleware('permission:examen_ver|examen_crear|examen_actualizar')->only('sendWhatsApp');
         $this->middleware('permission:examen_borrar')->only('destroy', 'destroyExamDiagnostics', 'destroyPrescriptionDrug', 'destroyExamImage');
     }
 
@@ -148,6 +153,7 @@ class ExamsController extends Controller
                 'route' => route('hcl.exams.see', $exam->id_historia),
                 'print_a4' => route('hcl.exams.print', [$id, 'a4']),
                 'print_a5' => route('hcl.exams.print', [$id, 'a5']),
+                'whatsapp' => $this->whatsAppOptions(route('hcl.exams.whatsapp', $id), $exam),
             ]);
         } catch (\Exception $e) {
             DB::rollBack();
@@ -460,5 +466,13 @@ class ExamsController extends Controller
         $filename = "receta-medica-examen-{$ex->id}-".strtoupper($format).'.pdf';
 
         return $pdf->stream($filename);
+    }
+
+    public function sendWhatsApp(WhatsAppNumberValidate $request, Exam $ex): JsonResponse
+    {
+        $format = $request->validated('formato') ?? 'a5';
+        $filename = "receta-medica-examen-{$ex->id}-".strtoupper($format).'.pdf';
+
+        return $this->sendWhatsAppDocument($request, $ex, $this->printPrescription($ex, $format), $filename, 'receta médica');
     }
 }

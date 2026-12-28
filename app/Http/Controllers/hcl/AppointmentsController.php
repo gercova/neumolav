@@ -4,12 +4,14 @@ namespace App\Http\Controllers\hcl;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\AppointmentValidate;
+use App\Http\Requests\WhatsAppNumberValidate;
 use App\Models\Appointment;
 use App\Models\DiagnosticAppointment;
 use App\Models\Enterprise;
 use App\Models\History;
 use App\Models\MedicationAppointment;
 use App\Services\TableViewService;
+use App\Traits\SendsWhatsAppDocuments;
 use Barryvdh\DomPDF\Facade\Pdf as PDF;
 use Carbon\Carbon;
 use Illuminate\Contracts\View\View;
@@ -20,6 +22,8 @@ use Illuminate\Support\Facades\DB;
 
 class AppointmentsController extends Controller
 {
+    use SendsWhatsAppDocuments;
+
     protected $tableViewService;
 
     public function __construct(TableViewService $tableViewService)
@@ -30,6 +34,7 @@ class AppointmentsController extends Controller
         $this->middleware('permission:control_ver')->only('seeAppointments', 'listAppointments', 'viewDetail');
         $this->middleware('permission:control_crear')->only('add', 'store');
         $this->middleware('permission:control_actualizar')->only('edit', 'store');
+        $this->middleware('permission:control_ver|control_crear|control_actualizar')->only('sendWhatsApp');
         $this->middleware('permission:control_borrar')->only('destroy', 'destroyDiagnosticAppointment', 'destroyMedicationAppointment');
     }
 
@@ -147,6 +152,7 @@ class AppointmentsController extends Controller
                 'route' => route('hcl.appointments.see', $appointment->id_historia),
                 'print_a5' => route('hcl.appointments.print', [$id, 'a5']),
                 'print_a4' => route('hcl.appointments.print', [$id, 'a4']),
+                'whatsapp' => $this->whatsAppOptions(route('hcl.appointments.whatsapp', $id), $appointment),
             ]);
         } catch (\Exception $e) {
             DB::rollBack();
@@ -460,5 +466,13 @@ class AppointmentsController extends Controller
         $filename = "receta-medica-control-{$ap->id}-".strtoupper($format).'.pdf';
 
         return $pdf->stream($filename);
+    }
+
+    public function sendWhatsApp(WhatsAppNumberValidate $request, Appointment $ap): JsonResponse
+    {
+        $format = $request->validated('formato') ?? 'a5';
+        $filename = "receta-medica-control-{$ap->id}-".strtoupper($format).'.pdf';
+
+        return $this->sendWhatsAppDocument($request, $ap, $this->printPrescription($ap, $format), $filename, 'receta médica de control');
     }
 }

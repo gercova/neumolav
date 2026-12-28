@@ -4,6 +4,7 @@ import { storeToRefs } from 'pinia';
 import { useEnterpriseStore } from '@/stores/enterpriseStore';
 import EnterpriseGeneralForm from './EnterpriseGeneralForm.vue';
 import EnterpriseImageCard from './EnterpriseImageCard.vue';
+import EnterpriseWhatsApp from './EnterpriseWhatsApp.vue';
 
 const props = defineProps({
     initialState: {
@@ -17,6 +18,7 @@ const { activeTab, loading } = storeToRefs(store);
 
 const tabs = [
     { key: 'general', label: 'Información General', icon: 'bi-building' },
+    { key: 'whatsapp', label: 'WhatsApp', icon: 'bi-whatsapp' },
     { key: 'representante', label: 'Foto Representante', icon: 'bi-person-badge' },
     { key: 'logo', label: 'Logo Principal', icon: 'bi-image' },
     { key: 'miniatura', label: 'Miniatura / Isotipo', icon: 'bi-aspect-ratio' },
@@ -130,6 +132,11 @@ onMounted(() => {
                         <!-- Tab: General Information -->
                         <div v-show="activeTab === 'general'" class="card-body">
                             <EnterpriseGeneralForm />
+                        </div>
+
+                        <!-- Tab: WhatsApp -->
+                        <div v-show="activeTab === 'whatsapp'" class="card-body">
+                            <EnterpriseWhatsApp />
                         </div>
 
                         <!-- Tabs: Image uploads -->

@@ -1,6 +1,7 @@
 <script setup>
 import { onMounted, computed } from 'vue';
 import { useRiskFormStore } from '@/stores/riskFormStore';
+import { whatsAppSection } from '@/composables/useWhatsAppSend';
 import RiskRichTextarea from './RiskRichTextarea.vue';
 import PreviousRisksPanel from './PreviousRisksPanel.vue';
 
@@ -15,6 +16,7 @@ const set = (k, v) => store.setField(k, v);
 const submit = async () => {
     const result = await store.submit();
     if (result.ok) {
+        const whatsApp = whatsAppSection(result.whatsapp);
         await window.Swal.fire({
             icon: 'success',
             title: result.message || 'Guardado correctamente',
@@ -25,8 +27,10 @@ const submit = async () => {
                         <i class="fas fa-file-pdf"></i> Imprimir PDF
                     </a>
                 </div>
+                ${whatsApp.html}
             `,
             confirmButtonText: 'Aceptar',
+            ...whatsApp.options,
         });
         window.location.href = result.route;
     } else if (result.validation) {

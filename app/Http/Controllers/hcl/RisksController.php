@@ -4,10 +4,12 @@ namespace App\Http\Controllers\hcl;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\RiskValidate;
+use App\Http\Requests\WhatsAppNumberValidate;
 use App\Models\Enterprise;
 use App\Models\History;
 use App\Models\Risk;
 use App\Models\User;
+use App\Traits\SendsWhatsAppDocuments;
 use Barryvdh\DomPDF\Facade\Pdf as PDF;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
@@ -18,6 +20,8 @@ use Illuminate\Support\Facades\Storage;
 
 class RisksController extends Controller
 {
+    use SendsWhatsAppDocuments;
+
     public function __construct()
     {
         $this->middleware(['auth', 'prevent.back']);
@@ -25,6 +29,7 @@ class RisksController extends Controller
         $this->middleware('permission:riesgo_ver')->only('see', 'viewRiskDetail', 'listRisks', 'listRisksByDNI', 'printRiskReport');
         $this->middleware('permission:riesgo_crear')->only('add', 'store');
         $this->middleware('permission:riesgo_actualizar')->only('edit', 'store');
+        $this->middleware('permission:riesgo_ver|riesgo_crear|riesgo_actualizar')->only('sendWhatsApp');
         $this->middleware('permission:riesgo_borrar')->only('destroy');
     }
 
@@ -115,6 +120,7 @@ class RisksController extends Controller
                 'messages' => $report->wasRecentlyCreated ? 'Se ha añadido un nuevo reporte' : 'Reporte actualizado exitosamente',
                 'route' => route('hcl.risks.see', $report->id_historia),
                 'route_print' => route('hcl.risks.print', $id),
+                'whatsapp' => $this->whatsAppOptions(route('hcl.risks.whatsapp', $id), $report),
             ], 200);
         } catch (\Exception $e) {
             DB::rollBack();
@@ -231,5 +237,12 @@ class RisksController extends Controller
             ]);
 
         return $pdf->stream("informe-de-riesgo-{$rk->id}.pdf");
+    }
+
+    public function sendWhatsApp(WhatsAppNumberValidate $request, Risk $rk): JsonResponse
+    {
+        $request->merge(['signature' => $request->boolean('firma')]);
+
+        return $this->sendWhatsAppDocument($request, $rk, $this->printRiskReport($request, $rk), "informe-de-riesgo-{$rk->id}.pdf", 'informe de riesgo neumológico');
     }
 }

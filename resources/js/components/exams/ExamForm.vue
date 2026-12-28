@@ -1,6 +1,7 @@
 <script setup>
 import { onMounted, computed } from 'vue';
 import { useExamFormStore } from '@/stores/examFormStore';
+import { whatsAppSection } from '@/composables/useWhatsAppSend';
 import DiagnosticsPicker from './DiagnosticsPicker.vue';
 import DrugsPicker from './DrugsPicker.vue';
 import ImagesUploader from './ImagesUploader.vue';
@@ -16,6 +17,7 @@ const set = (k, v) => store.setField(k, v);
 const submit = async () => {
     const result = await store.submit();
     if (result.ok) {
+        const whatsApp = whatsAppSection(result.whatsapp, { withFormat: true });
         const html = `
             <div class="text-center">
                 <p>${result.message}</p>
@@ -26,6 +28,7 @@ const submit = async () => {
                     <i class="bi bi-file-pdf"></i> A5
                 </a>
             </div>
+            ${whatsApp.html}
         `;
         await window.Swal.fire({
             icon: 'success',
@@ -33,6 +36,7 @@ const submit = async () => {
             html,
             showConfirmButton: true,
             confirmButtonText: 'Continuar',
+            ...whatsApp.options,
         });
         window.location.href = result.route;
     } else if (result.validation) {
