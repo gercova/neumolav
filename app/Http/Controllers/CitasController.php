@@ -424,7 +424,7 @@ class CitasController extends Controller
             return response()->json([]);
         }
 
-        $patients = History::select('id', 'dni', 'nombres', 'telefono', 'fecha_nacimiento', 'id_sexo')
+        $patients = History::select('id', 'dni', 'nombres', 'telefono', 'fecha_nacimiento', 'id_sexo', 'pre_registro')
             ->where(function ($query) use ($q) {
                 $query->where('dni', 'like', "%{$q}%")
                     ->orWhere('nombres', 'like', "%{$q}%");
@@ -444,6 +444,7 @@ class CitasController extends Controller
                 'telefono' => $p->telefono ?: '--',
                 'edad' => $age !== null ? "{$age} años" : 'Sin edad',
                 'sexo' => $p->id_sexo === 'M' ? 'Masc' : 'Fem',
+                'pre_registro' => $p->pre_registro,
                 'label' => "{$p->dni} - ".strtoupper($p->nombres),
             ];
         });
@@ -461,6 +462,7 @@ class CitasController extends Controller
             DB::beginTransaction();
             // 1. Create Patient with safe defaults for required database fields
             $patient = History::create([
+                ...History::QUICK_REGISTRATION_DEFAULTS,
                 'id_td' => $request->id_td,
                 'dni' => trim($request->dni),
                 'nombres' => strtoupper(trim($request->nombres)),
@@ -468,14 +470,6 @@ class CitasController extends Controller
                 'id_sexo' => $request->id_sexo,
                 'telefono' => trim($request->telefono),
                 'email' => $request->filled('email') ? trim($request->email) : null,
-                'id_gs' => 9,        // Sin datos
-                'ubigeo_nacimiento' => '220901', // Tarapoto default
-                'ubigeo_residencia' => '220901', // Tarapoto default
-                'id_gi' => 9,        // Sin grado
-                'ocupacion' => 'TRABAJADOR INDEPENDIENTE',
-                'id_ocupacion' => 2,        // Trabajador independiente
-                'id_estado' => 1,        // Soltero(a)
-                'id_ct' => 4,        // No fumador
                 'id_tipo_atencion' => $tipoAtencionId,
                 'estado' => true,
             ]);

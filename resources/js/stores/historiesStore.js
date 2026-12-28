@@ -10,6 +10,7 @@ export const useHistoriesStore = defineStore('histories', {
         page: 1,
         pageSize: 10,
         search: '',
+        onlyPreRegistered: false,
         loading: false,
         // Permisos globales (se calculan una vez y se aplican por fila)
         permissions: {
@@ -57,6 +58,7 @@ export const useHistoriesStore = defineStore('histories', {
                     jtStartIndex: start,
                     jtPageSize: this.pageSize,
                     search: this.search || null,
+                    pre_registro: this.onlyPreRegistered ? 1 : 0,
                 });
 
                 if (data.Result === 'OK') {
@@ -76,6 +78,11 @@ export const useHistoriesStore = defineStore('histories', {
 
         setSearch(term) {
             this.search = term;
+            return this.fetchPage(1);
+        },
+
+        setOnlyPreRegistered(value) {
+            this.onlyPreRegistered = value;
             return this.fetchPage(1);
         },
 

@@ -20,6 +20,18 @@ class History extends Model
 
     protected $primaryKey = 'id';
 
+    /** Valores de los campos obligatorios que un registro rápido no pide. */
+    public const QUICK_REGISTRATION_DEFAULTS = [
+        'id_gs' => 9, // Sin datos
+        'ubigeo_nacimiento' => '220901', // Tarapoto
+        'ubigeo_residencia' => '220901',
+        'id_gi' => 9, // Sin grado
+        'ocupacion' => 'TRABAJADOR INDEPENDIENTE',
+        'id_ocupacion' => 2,
+        'id_estado' => 1, // Soltero(a)
+        'id_ct' => 4, // No fumador
+    ];
+
     protected $fillable = [
         'id_td',
         'dni',
@@ -72,6 +84,7 @@ class History extends Model
         'relatocronologico',
         'id_tipo_atencion',
         'estado',
+        'pre_registro',
     ];
 
     protected $dates = ['created_at', 'updated_at', 'deleted_at'];
@@ -80,6 +93,7 @@ class History extends Model
         'id_tipo_atencion' => 'integer',
         'fecha_nacimiento' => 'date',
         'estado' => 'boolean',
+        'pre_registro' => 'boolean',
         'created_at' => 'datetime',
         'updated_at' => 'datetime',
         'deleted_at' => 'datetime',
@@ -107,9 +121,10 @@ class History extends Model
         return History::selectRaw('dni, UPPER(nombres) nombres, id')->where('dni', $dni)->get();
     }
 
-    public function getAllHistories($startIndex, $pageSize, $itemSearch): array
+    public function getAllHistories($startIndex, $pageSize, $itemSearch, bool $onlyPreRegistered = false): array
     {
         $query = DB::table($this->tableVha)
+            ->when($onlyPreRegistered, fn ($q) => $q->where('pre_registro', 1))
             ->when(! empty($itemSearch), function ($q) use ($itemSearch) {
                 $q->where(function ($inner) use ($itemSearch) {
                     $inner->where('dni', 'LIKE', "%{$itemSearch}%")
@@ -193,6 +208,11 @@ class History extends Model
     public function citas(): HasMany
     {
         return $this->hasMany(Cita::class, 'id_historia', 'id');
+    }
+
+    public function reservations(): HasMany
+    {
+        return $this->hasMany(Reservation::class, 'id_historia', 'id');
     }
 
     public function exams(): HasMany

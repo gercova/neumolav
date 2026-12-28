@@ -45,6 +45,17 @@
         </div>
         <section class="content">
             <div class="container-fluid">
+                @if ($history->pre_registro)
+                    <div class="alert alert-info" role="status">
+                        <h5 class="mb-1"><span class="badge badge-light mr-1">Pre-registro</span> Historia creada desde la web</h5>
+                        <p class="mb-0">
+                            @if ($solicitudWeb?->date)
+                                El paciente solicitó una cita para el <b>{{ $solicitudWeb->date->format('d/m/Y') }}</b>.
+                            @endif
+                            Verifique los datos y complete la ficha: al guardarla dejará de ser un pre-registro.
+                        </p>
+                    </div>
+                @endif
                 <div class="card card-warning card-outline shadow-sm">
                     <div class="card-header">
                         <h3 class="card-title"><i class="fas fa-user-edit mr-1"></i> Filiación y Datos del Paciente</h3>

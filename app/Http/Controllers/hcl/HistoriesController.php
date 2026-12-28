@@ -53,7 +53,7 @@ class HistoriesController extends Controller
         $pageSize = $request->input('jtPageSize', 10);
         $itemSearch = $request->input('search');
         // Obtener los datos filtrados
-        [$data, $count] = $histories->getAllHistories($startIndex, $pageSize, $itemSearch);
+        [$data, $count] = $histories->getAllHistories($startIndex, $pageSize, $itemSearch, $request->boolean('pre_registro'));
         // Agregar permisos al resultado para el frontend
         $permissions = [
             'update' => auth()->user()->can('historia_actualizar'), 	// actualizar una historia clínica
@@ -109,13 +109,16 @@ class HistoriesController extends Controller
         $unacimiento = History::getUBirthByHistoryId($history->id);
         $uresidencia = History::getUResidenceByHistoryId($history->id);
 
-        return view('hcl.histories.edit', compact('dt', 'sx', 'bg', 'di', 'ms', 'tb', 'tiposAtencion', 'history', 'occupation', 'unacimiento', 'uresidencia'));
+        $solicitudWeb = $history->pre_registro ? $history->reservations()->latest('id')->first() : null;
+
+        return view('hcl.histories.edit', compact('solicitudWeb', 'dt', 'sx', 'bg', 'di', 'ms', 'tb', 'tiposAtencion', 'history', 'occupation', 'unacimiento', 'uresidencia'));
     }
 
     public function store(HistoryValidate $request): JsonResponse
     {
         $validated = $request->validated();
         $processedFields = [
+            'pre_registro' => false, // Guardar la ficha completa convierte el pre-registro en historia
             'nombres' => strtoupper($validated['nombres']),
             'ubigeo_nacimiento' => ! empty($request->input('ubigeo_nacimiento')) ? ($this->getStringId($request->input('ubigeo_nacimiento'))) : '220901',
             'ubigeo_residencia' => $this->getStringId($validated['ubigeo_residencia']),

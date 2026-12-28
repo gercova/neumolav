@@ -8,6 +8,9 @@ export default defineConfig({
             input: [
                 'resources/css/app.css',
                 'resources/js/app.js',
+                // Sitio público (SPA con vue-router)
+                'resources/css/site.css',
+                'resources/js/modules/site.js',
                 // Entry points por módulo (permite cargar Vue solo donde se usa)
                 'resources/js/modules/home.js',
                 'resources/js/modules/quickview.js',
