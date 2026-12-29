@@ -312,18 +312,13 @@ class UsersController extends Controller
 
         $signaturePath = null;
         if ($request->hasFile('firma_digital')) {
-            if ($id) {
-                $user = User::find($id);
-                if ($user && $user->firma_digital) {
-                    Storage::disk('public')->delete($user->firma_digital);
-                }
-            }
             $sigFile = $request->file('firma_digital');
             $cleanSigName = time().'_'.$this->cleanFileName($sigFile->getClientOriginalName());
             $signaturePath = $sigFile->storeAs('signatures', $cleanSigName, 'public');
         }
 
         $existingUser = $id ? User::find($id) : null;
+        $previousSignature = $existingUser?->firma_digital;
         $nickname = $existingUser ? $existingUser->username : $this->createNickname($validated['name']);
         $enterprise = Enterprise::find(1);
         $domain = $enterprise?->pagina_web ?: 'neumolav.com';
@@ -353,6 +348,10 @@ class UsersController extends Controller
 
             DB::commit();
 
+            if ($signaturePath && $previousSignature && $previousSignature !== $signaturePath) {
+                Storage::disk('public')->delete($previousSignature);
+            }
+
             return response()->json([
                 'status' => (bool) $result,
                 'type' => $result ? 'success' : 'error',
@@ -364,6 +363,9 @@ class UsersController extends Controller
             DB::rollBack();
             if ($imagePath) {
                 Storage::delete($imagePath);
+            }
+            if ($signaturePath && $signaturePath !== $previousSignature) {
+                Storage::disk('public')->delete($signaturePath);
             }
 
             return response()->json([
@@ -475,6 +477,7 @@ class UsersController extends Controller
             'role_id' => $primaryRole?->id,
             'role_name' => $primaryRole?->name ?? 'Sin rol',
             'avatar_url' => $user->profile_photo_url,
+            'signature_url' => $user->digital_signature_url,
             'last_login' => $user->lastLogin?->last_login ?? 'Nunca',
         ], 200);
     }

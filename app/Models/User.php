@@ -46,10 +46,13 @@ class User extends Authenticatable
 
     protected $appends = ['formatted_name', 'digital_signature_url'];
 
-    public function getDigitalSignatureUrlAttribute()
+    /**
+     * URL basada en el host de la petición: con APP_URL la imagen no carga si el puerto o dominio difieren.
+     */
+    public function getDigitalSignatureUrlAttribute(): ?string
     {
         if ($this->firma_digital && Storage::disk('public')->exists($this->firma_digital)) {
-            return Storage::url($this->firma_digital);
+            return asset('storage/'.$this->firma_digital);
         }
 
         return null;

@@ -32,11 +32,14 @@ const avatarPreview     = ref(null);
 const signaturePreview  = ref(null);
 const isEditing         = computed(() => Boolean(form.value.userId));
 
-watch([userModalVisible, editingUser], ([visible, item]) => {
+watch([userModalVisible, editingUser], ([visible, item], [wasVisible]) => {
     if (visible) {
         document.body.classList.add('modal-open');
-        avatarPreview.value = null;
-        signaturePreview.value = null;
+        // El detalle del usuario llega con el modal ya abierto: no descartar los archivos elegidos mientras tanto.
+        const avatar        = wasVisible ? form.value.avatar : null;
+        const firma_digital = wasVisible ? form.value.firma_digital : null;
+        if (!avatar) avatarPreview.value = null;
+        if (!firma_digital) signaturePreview.value = null;
 
         if (item) {
             form.value = {
@@ -50,11 +53,14 @@ watch([userModalVisible, editingUser], ([visible, item]) => {
                 password: '',
                 username: item.username || '',
                 email: item.email || '',
-                avatar: null,
-                firma_digital: null,
+                avatar,
+                firma_digital,
             };
-            if (item.avatar_url) {
+            if (!avatar && item.avatar_url) {
                 avatarPreview.value = item.avatar_url;
+            }
+            if (!firma_digital && item.signature_url) {
+                signaturePreview.value = item.signature_url;
             }
         } else {
             form.value = {
@@ -127,6 +133,7 @@ const onSignatureChange = (e) => {
         reader.readAsDataURL(file);
     } else {
         form.value.firma_digital = null;
+        signaturePreview.value = editingUser.value?.signature_url || null;
     }
 };
 
@@ -403,6 +410,9 @@ const handleSubmit = async () => {
                                             class="img-thumbnail bg-white"
                                             style="max-height: 80px; max-width: 150px; object-fit: contain;"
                                         >
+                                        <small class="d-block text-muted">
+                                            {{ form.firma_digital ? 'Nueva firma: guarde los cambios para registrarla' : 'Firma registrada' }}
+                                        </small>
                                     </div>
                                     <div v-if="userFormErrors.firma_digital" class="invalid-feedback d-block">
                                         {{ userFormErrors.firma_digital[0] }}

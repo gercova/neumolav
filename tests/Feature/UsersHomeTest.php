@@ -4,7 +4,9 @@ namespace Tests\Feature;
 
 use App\Models\Specialty;
 use App\Models\User;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
@@ -237,5 +239,63 @@ class UsersHomeTest extends TestCase
             'cmp' => '54321',
             'rne' => '98765',
         ]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function updatePayload(User $user, array $extra = []): array
+    {
+        $role = Role::findOrCreate('especialista', 'web');
+        $specialty = Specialty::first() ?? Specialty::create(['descripcion' => 'Neumología']);
+
+        return array_merge([
+            'userId' => $user->id,
+            'name' => $user->name,
+            'role_id' => $role->id,
+            'specialty' => $specialty->id,
+        ], $extra);
+    }
+
+    public function test_signature_is_stored_shown_kept_and_replaced(): void
+    {
+        Storage::fake('public');
+        $this->actingAs($this->createAuthorizedUser());
+        $user = User::factory()->create();
+        $headers = ['Accept' => 'application/json'];
+
+        $this->getJson("/admin/users/{$user->id}")->assertOk()->assertJsonPath('signature_url', null);
+
+        $this->post('/admin/users/store', $this->updatePayload($user, ['firma_digital' => UploadedFile::fake()->image('firma.png')]), $headers)->assertOk();
+        $first = $user->fresh()->firma_digital;
+        Storage::disk('public')->assertExists($first);
+        $this->getJson("http://127.0.0.1:8000/admin/users/{$user->id}")->assertOk()
+            ->assertJsonPath('signature_url', "http://127.0.0.1:8000/storage/{$first}");
+
+        $this->post('/admin/users/store', $this->updatePayload($user), $headers)->assertOk();
+        $this->assertSame($first, $user->fresh()->firma_digital);
+        Storage::disk('public')->assertExists($first);
+
+        $this->post('/admin/users/store', $this->updatePayload($user, ['firma_digital' => UploadedFile::fake()->image('nueva.png')]), $headers)->assertOk();
+        $second = $user->fresh()->firma_digital;
+        $this->assertNotSame($first, $second);
+        Storage::disk('public')->assertExists($second);
+        Storage::disk('public')->assertMissing($first);
+    }
+
+    public function test_failed_update_keeps_previous_signature(): void
+    {
+        Storage::fake('public');
+        $this->actingAs($this->createAuthorizedUser());
+        Storage::disk('public')->put('signatures/anterior.png', 'firma');
+        $user = User::factory()->create(['firma_digital' => 'signatures/anterior.png']);
+        User::updating(function (): void {
+            throw new \RuntimeException('Fallo simulado');
+        });
+
+        $this->post('/admin/users/store', $this->updatePayload($user, ['firma_digital' => UploadedFile::fake()->image('nueva.png')]), ['Accept' => 'application/json'])->assertStatus(500);
+
+        $this->assertSame('signatures/anterior.png', $user->fresh()->firma_digital);
+        $this->assertSame(['signatures/anterior.png'], Storage::disk('public')->allFiles());
     }
 }
