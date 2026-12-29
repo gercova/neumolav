@@ -18,7 +18,6 @@ use Carbon\Carbon;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -443,7 +442,7 @@ class AppointmentsController extends Controller
         $hc = DB::select('CALL PA_getMedicalHistoryByAppointment(?)', [$ap->id]);
         $dx = DB::select('CALL PA_getDiagnosticbyAppointment(?)', [$ap->id]);
         $mx = DB::select('CALL PA_getMedicationByAppointment(?)', [$ap->id]);
-        $us = Auth::user();
+        $us = $signer ?? $this->prescriber($ap);
         $en = Enterprise::findOrFail(1);
         // Configurar PDF según formato
         if ($format === 'a4') {

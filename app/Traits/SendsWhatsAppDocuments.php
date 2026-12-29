@@ -12,6 +12,7 @@ use App\Services\ApachiyService;
 use Closure;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -49,18 +50,29 @@ trait SendsWhatsAppDocuments
      */
     private function documentSigner(Model $record): ?User
     {
+        return $this->responsibleUsers($record)->first(fn (User $user): bool => $user->canSignDocuments());
+    }
+
+    /**
+     * Profesional del membrete de una receta impresa: el primero con CMP entre quien la registró
+     * y quien la imprime. Si es null, el membrete queda en blanco para sellarlo a mano.
+     */
+    protected function prescriber(Model $record): ?User
+    {
+        return $this->responsibleUsers($record)->first(fn (User $user): bool => trim((string) $user->cmp) !== '');
+    }
+
+    /**
+     * @return Collection<int, User> quien registró el documento y el usuario actual, en ese orden
+     */
+    private function responsibleUsers(Model $record): Collection
+    {
         $authorId = AuditLog::query()
             ->where(['action' => 'create', 'module' => class_basename($record), 'record_id' => $record->id])
             ->oldest('id')
             ->value('user_id');
-        $author = $authorId ? User::find($authorId) : null;
-        $sender = Auth::user();
 
-        return match (true) {
-            (bool) $author?->canSignDocuments() => $author,
-            (bool) $sender?->canSignDocuments() => $sender,
-            default => null,
-        };
+        return collect([$authorId ? User::find($authorId) : null, Auth::user()])->filter()->values();
     }
 
     /**

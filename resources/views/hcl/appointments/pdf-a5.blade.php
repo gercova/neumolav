@@ -223,8 +223,8 @@
             <h1>{{ $en->nombre_comercial }}</h1>
             <p class="slogan">{{ $en->slogan }}</p>
             <div class="legal-info">
-                <p><b>{{ $signer ? $signer->name . ' - ' . $signer->specialty_name : $en->representante_legal . ' - Médico Neumólogo' }}</b></p>
-                <p>CMP: {{ $signer ? $signer->cmp : '60432' }} | RNE: {{ $signer ? $signer->rne : '39261' }}</p>
+                <p><b>{{ $us ? $us->name . ' - ' . $us->specialty_name : 'Médico: ______________________________' }}</b></p>
+                <p>CMP: {{ $us?->cmp ?: '__________' }} | RNE: {{ $us?->rne ?: '__________' }}</p>
                 <p>Dirección: {{ $en->direccion }}, {{ $en->ubigeo }}</p>
             </div>
         </div>

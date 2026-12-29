@@ -20,7 +20,6 @@ use Barryvdh\DomPDF\Facade\Pdf as PDF;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
@@ -442,7 +441,7 @@ class ExamsController extends Controller
         $hc = DB::select('CALL PA_getMedicalHistoryByExam(?)', [$ex->id]);
         $dx = DB::select('CALL PA_getDiagnosticbyExam(?)', [$ex->id]);
         $mx = DB::select('CALL PA_getMedicationByExam(?)', [$ex->id]);
-        $us = Auth::user();
+        $us = $signer ?? $this->prescriber($ex);
         $en = Enterprise::findOrFail(1);
 
         // Configurar PDF según formato

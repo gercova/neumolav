@@ -1,10 +1,18 @@
 # PDR — Documento de Definición de Producto y Reporte de Arquitectura del Sistema
 
 **Sistema:** Neumo-LAV / Neumotar (Gestión de Historias Clínicas Electrónicas, Diagnósticos Neumológicos Especializados, Control de Turnos en Sala de Espera, Salud Ocupacional y Apoyo Radiológico con IA)  
-**Versión del Sistema:** 3.3.2 (Arquitectura SPA Híbrida Vue 3 / Pinia / Vite + Módulo de Versionado Semántico y Radiología IA)  
+**Versión del Sistema:** 3.4.0  
 **Entorno Tecnológico:** PHP 8.1+ (8.3 compatible) / Laravel Framework 10.x / Vue 3.5+ (Composition API & `<script setup>`) / Pinia 4.x / Vite 5.x / Python 3.12 + FastAPI + ONNX Runtime (Microservicio Radiología opcional) / MySQL 8.0+ / MariaDB 10.5+ / AdminLTE 3 / Bootstrap 4  
 **Entidad Propietaria:** Medytarq SAC (RUC: 20605677593)  
 **Establecimiento:** Jr. Paraguay 136, Tarapoto, San Martín, Perú  
+
+| Control del documento | |
+| :--- | :--- |
+| **Versión de la documentación** | **3.4.0** |
+| **Versión del sistema documentada** | 3.4.0 (`app_versions`, 2026-12-28) |
+| **Última revisión** | 2026-12-28, contra el código del commit `33f2812` |
+
+> La documentación lleva **la misma versión que el sistema**. La versión vigente es la que muestra el pie de página de la aplicación y `/admin/config`. Al registrar una versión nueva, actualice esta tabla, el historial y las secciones afectadas en `README.md`, `PDR.md` y `docs/PDR.md`. Si los números no coinciden, este documento está desactualizado.
 
 ---
 
@@ -35,26 +43,27 @@
   - [4.8 Módulo de Mantenimiento y Catálogos Maestros](#48-módulo-de-mantenimiento-y-catálogos-maestros)
   - [4.9 Módulo de Seguridad y Administración de Usuarios y Roles](#49-módulo-de-seguridad-y-administración-de-usuarios-y-roles)
   - [4.10 Módulo de Gestión Empresarial y Contenidos CMS](#410-módulo-de-gestión-empresarial-y-contenidos-cms)
-  - [4.11 Módulo Web Público y Portal de Reservas Omnicanal](#411-módulo-web-público-y-portal-de-reservas-omnicanal)
+  - [4.11 Portal Web Público y Pre-registro](#411-portal-web-público-y-pre-registro)
   - [4.12 Módulo Clínico: Radiología con IA de Apoyo al Diagnóstico (`RadiologyController` y `ml-service/`)](#412-módulo-clínico-radiología-con-ia-de-apoyo-al-diagnóstico-radiologycontroller-y-ml-service)
   - [4.13 Módulo de Configuración y Versionado Semántico (`ConfigController`)](#413-módulo-de-configuración-y-versionado-semántico-configcontroller)
 - [5. Servicios Especializados, Helpers y Validadores](#5-servicios-especializados-helpers-y-validadores)
-  - [5.1 Integración RENIEC (Consulta DNI en Vivo)](#51-integración-reniec-consulta-dni-en-vivo)
-  - [5.2 Motor de Notificaciones WhatsApp Cloud API](#52-motor-de-notificaciones-whatsapp-cloud-api)
+  - [5.1 Consulta de DNI y RUC (Apachiy y Decolecta)](#51-consulta-de-dni-y-ruc-apachiy-y-decolecta)
+  - [5.2 Envío de Documentos por WhatsApp (Apachiy)](#52-envío-de-documentos-por-whatsapp-apachiy)
   - [5.3 Servicio de Resumen Automatizado con IA (DeepSeek / Kimi AI)](#53-servicio-de-resumen-automatizado-con-ia-deepseek--kimi-ai)
   - [5.4 Motor de Renderizado de Recetas PDF (Formatos A4 y A5)](#54-motor-de-renderizado-de-recetas-pdf-formatos-a4-y-a5)
-  - [5.5 Catálogo Exhaustivo de Form Requests (27 Validadores)](#55-catálogo-exhaustivo-de-form-requests-27-validadores)
+  - [5.5 Catálogo Exhaustivo de Form Requests (30 Validadores)](#55-catálogo-exhaustivo-de-form-requests-30-validadores)
   - [5.6 Catálogo de Recursos API (Eloquent Resources)](#56-catálogo-de-recursos-api-eloquent-resources)
 - [6. Diccionario de Datos y Modelos Eloquent (43 Entidades)](#6-diccionario-de-datos-y-modelos-eloquent-43-entidades)
 - [7. Catálogo de Procedimientos Almacenados y Vistas SQL](#7-catálogo-de-procedimientos-almacenados-y-vistas-sql)
   - [7.1 Procedimientos Almacenados (18 PA_*)](#71-procedimientos-almacenados-18-pa_)
   - [7.2 Vistas de Base de Datos Optimizadas (7 Vistas)](#72-vistas-de-base-de-datos-optimizadas-7-vistas)
-- [8. Matriz Integral de Rutas del Sistema (100+ Rutas)](#8-matriz-integral-de-rutas-del-sistema-100-rutas)
+- [8. Matriz Integral de Rutas del Sistema](#8-matriz-integral-de-rutas-del-sistema)
 - [9. Despliegue, Respaldos y Mantenimiento Operativo](#9-despliegue-respaldos-y-mantenimiento-operativo)
   - [9.1 Parámetros de Configuración del Entorno (.env)](#91-parámetros-de-configuración-del-entorno-env)
   - [9.2 Política y Automatización de Respaldos de Base de Datos](#92-política-y-automatización-de-respaldos-de-base-de-datos)
   - [9.3 Compilación y Despliegue de Activos Frontend (Vite)](#93-compilación-y-despliegue-de-activos-frontend-vite)
 - [10. Historial de Versiones y Control de Cambios (SemVer)](#10-historial-de-versiones-y-control-de-cambios-semver)
+- [11. Limitaciones Conocidas](#11-limitaciones-conocidas)
 
 ---
 
@@ -69,22 +78,23 @@ La solución aborda de forma sistemática los requerimientos asistenciales del s
 - **Cálculo Objetivo de Carga Tabáquica:** Determinación algorítmica instantánea del **Índice Paquete Año (IPA)**:
   $$\text{IPA} = \frac{\text{Cigarrillos al día} \times \text{Años de consumo}}{20}$$
 - **Vigilancia de Factores Ambientales de la Amazonía:** Registro sistemático de exposición doméstica a humo de biomasa/leña en cocina tradicional, polvos ocupacionales orgánicos e inorgánicos (minería, madereras, agroindustria) y antecedentes de tuberculosis (contacto TBC intradomiciliario) y secuelas de COVID-19.
-- **Trazabilidad Farmacológica y Receta Médica Dual:** Generación automática de recetas médicas normalizadas en formatos **A4** (expediente formal) y **A5** (medio pliego para recetario de mostrador), con código de control, membrete corporativo y firma digitalizada del médico especialista con acreditación CMP y RNE.
+- **Trazabilidad Farmacológica y Receta Médica Dual:** Generación automática de recetas médicas normalizadas en formatos **A4** (expediente formal) y **A5** (medio pliego para recetario de mostrador), con membrete de la clínica. Las que se envían por WhatsApp llevan además firma y sello del especialista (CMP y RNE).
 - **Optimización de Sala de Espera y Turnos:** Flujo operativo automatizado bajo principio First-In, First-Out (FIFO) para el llamado de pacientes, control de tiempos de espera y clasificación del tipo de atención (`Nuevo`, `Control`, `Continuador`).
 
 ### 1.2 Alcance Funcional y Clínico
 La plataforma abarca la totalidad del ciclo de atención del paciente ambulatorio y ocupacional:
-1. **Admisión y Filiación Demográfica Asistida:** Consulta sincrónica a la base de datos de **RENIEC** mediante API REST Decolecta para el autocompletado fidedigno de identidad. Normalización territorial según los 1,874 distritos del **Ubigeo Nacional** y clasificación de ocupación bajo el estándar **CIUO**.
-2. **Gestión de Turnos y Sala de Espera del Día:** Tablero interactivo en la vista principal (`/admin/home`) con semaforización de estados (`En Espera`, `Atendido`, `Cancelado`, `Reagendado`), filtro por fecha, buscador predictivo y registro express de pacientes (`quickPatient`).
+1. **Admisión y Filiación Demográfica Asistida:** Consulta sincrónica a la base de datos de **RENIEC** mediante Apachiy (DNI y RUC) en la historia clínica y Decolecta en el registro rápido. Normalización territorial según los 1,874 distritos del **Ubigeo Nacional** y clasificación de ocupación bajo el estándar **CIUO**.
+2. **Gestión de Turnos y Sala de Espera del Día:** Tablero interactivo en la vista principal (`/admin/home`) con semaforización de estados (`Pendiente`, `Confirmado`, `Cancelado`, `Reagendado`, `No asistió`, `Atendido`, `En Espera`), filtro por fecha, buscador predictivo y registro express de pacientes (`quickPatient`).
 3. **Historia Clínica Neumológica (HCL):** Anamnesis completa, tiempo de enfermedad, síntomas cardinales respiratorios (tos, disnea, dolor torácico, expectoración, hemoptisis), antecedentes mórbidos (asma bronquial, EPOC, EPID, TBC, cáncer pulmonar, efusión pleural, neumonías recurrentes) y encolamiento automático de citas en admisión.
-4. **Controles Médicos y Consultas Asistenciales:** Registro evolutivo de cada cita médica, funciones vitales completas, formulación posológica detallada, visualización de historial (`/admin/appointments/see/{id}`) con paginación de cliente (10 registros por página) y modal interactivo de recetas (`PrescriptionDetailModal.vue`), además de impresión instantánea de recetas A4/A5 con firma médica digital.
-5. **Exámenes Auxiliares de Diagnóstico:** Gestión de pruebas de función pulmonar (espirometría basal y con broncodilatador, FEV1, FVC, ratio FEV1/FVC), análisis de laboratorio y fluidos pleurales (ADA, PAP, cultivos, BK), con repositorio fotográfico, tabla radiológica corregida en `/admin/exams/edit/{id}` (`ImagesUploader.vue`) y visor modal detallado de imágenes y trazados (`ExamImageModal.vue`). Historial (`/admin/exams/see/{id}`) paginado (10 registros por página) y modal interactivo de detalle (`PrescriptionDetailModal.vue`).
-6. **Informes Médicos e Informes de Riesgo Quirúrgico:** Emisión de dictámenes clínicos oficiales para empleadores, peritajes o trámites de salud pública, y evaluaciones de riesgo quirúrgico neumológico y cardiovascular preoperatorio. Ambas vistas (`reports/see/{id}` y `risks/see/{id}`) cuentan con paginación de 10 registros por página y modales dedicados (`ReportDetailModal.vue` y `RiskDetailModal.vue`).
+4. **Controles Médicos y Consultas Asistenciales:** Registro evolutivo de cada cita médica, funciones vitales completas, formulación posológica detallada, visualización de historial (`/admin/appointments/see/{id}`) con paginación de cliente (10 registros por página) y modal interactivo de recetas (`PrescriptionDetailModal.vue`), además de impresión y envío por WhatsApp de recetas A4/A5.
+5. **Exámenes Auxiliares de Diagnóstico:** Gestión de pruebas de función pulmonar (espirometría en texto libre, campo `funcionpulmonar`), análisis de laboratorio y fluidos pleurales (ADA, PAP, cultivos, BK), con repositorio fotográfico, tabla radiológica corregida en `/admin/exams/edit/{id}` (`ImagesUploader.vue`) y visor modal detallado de imágenes y trazados (`ExamImageModal.vue`). Historial (`/admin/exams/see/{id}`) paginado (10 registros por página) y modal interactivo de detalle (`PrescriptionDetailModal.vue`).
+6. **Informes Médicos e Informes de Riesgo Quirúrgico:** Emisión de dictámenes clínicos oficiales para empleadores, peritajes o trámites de salud pública, y evaluaciones de riesgo quirúrgico neumológico preoperatorio. Ambas vistas (`reports/see/{id}` y `risks/see/{id}`) cuentan con paginación de 10 registros por página y modales dedicados (`ReportDetailModal.vue` y `RiskDetailModal.vue`).
 7. **Analítica Epidemiológica y Drill-Down en Tiempo Real:** Tableros estadísticos interactivos desarrollados con Highcharts que visualizan morbilidad respiratoria, Top 15 de diagnósticos, Top 15 de medicamentos, métricas sociodemográficas y desglose mensual interactivo con un clic en el gráfico de producción anual.
 8. **Arquitectura SPA Híbrida con Vue 3 / Pinia / Vite:** Motor de navegación SPA híbrida (`spa-engine.js`), filtros estandarizados, componente Select2 asíncrono (`SearchSelect.vue`) con limitación inteligente de 5 resultados y **31 stores reactivos de Pinia**.
 9. **Apoyo al Diagnóstico Radiológico con IA (`RADIOLOGY_AI_ENABLED`):** Procesamiento asíncrono en segundo plano (`AnalyzeRadiographJob` en cola dedicada `radiology`) conectado a un microservicio local FastAPI + ONNX Runtime (`ml-service/` en `127.0.0.1:8500`) para detección multi-etiqueta en radiografías de tórax, con validación clínica obligatoria del médico especialista, mapas de calor y almacenamiento privado sin transmisión externa de PHI.
 10. **Control de Versionado Semántico (`ConfigController`):** Módulo administrativo en `/admin/config` para inspección de cambios, registro y trazabilidad de versiones SemVer (`app_versions`).
-11. **Portal Web y Reservas Omnicanal:** Portal web público con artículos de salud respiratoria y motor de solicitud de citas en línea con confirmación vía **WhatsApp Cloud API** y correo electrónico transaccional.
+11. **Portal Web y Pre-registro:** Sitio público (SPA) con servicios y artículos, y solicitud de cita que crea un pre-registro del paciente y abre el chat de WhatsApp del consultorio.
+12. **Envío de Documentos por WhatsApp:** Recetas e informes en PDF, firmados y sellados, a través de Apachiy y sujetos al permiso `whatsapp_enviar`.
 
 ### 1.3 Perfiles de Usuario y Modelo de Roles (RBAC)
 El sistema implementa el paquete `spatie/laravel-permission` estructurado en una matriz de tres roles institucionales:
@@ -129,19 +139,20 @@ graph TD
     end
 
     subgraph Capa de Servicios y Logica de Negocio
-        HclControllers --> SummaryService[SummaryService: Integracion IA DeepSeek / Kimi]
         HclControllers --> TableViewService[TableViewService: Tablas Dinamicas]
         HclControllers --> RadiologyQueue[Cola radiology: AnalyzeRadiographJob -> ml-service FastAPI/ONNX 127.0.0.1:8500]
         SecControllers --> SemVerService[SemanticVersioningService: Control de Versiones]
-        HclControllers --> DomPdfEngine[Barryvdh DomPDF: Generador Recetas A4 / A5 con Firma Digital]
-        WebControllers --> WhatsAppApi[Netflie WhatsAppCloudApi Engine]
-        HclControllers --> ReniecApi[API Decolecta: Consulta RENIEC DNI sincrónica]
+        HclControllers --> DomPdfEngine[Barryvdh DomPDF: Generador de recetas A4 / A5 e informes]
+        HclControllers --> WhatsAppApi[ApachiyService: DNI/RUC y envío de PDF por WhatsApp]
+        WebControllers --> PreReg[PreRegistrationService y PublicSiteService]
+        SecControllers --> PermSync[PermissionSyncService: catálogo de permisos]
+        HclControllers --> ReniecApi[API Decolecta: DNI en registro rápido]
     end
 
     subgraph Capa de Persistencia y Base de Datos
         HclControllers --> EloquentModels[43 Modelos Eloquent: History, Cita, Appointment, Exam, Radiografia, AppVersion, etc.]
         SecControllers --> SpatieModels[Spatie Permission: Role, Permission, User]
-        EloquentModels --> AuditTrait[AuditLogTrait: Trazabilidad Automatica con JSON diff]
+        EloquentModels --> AuditTrait[AuditLogTrait: Trazabilidad Automatica]
         AuditTrait --> DB[(Base de Datos MySQL 8.0+ / MariaDB 10.5+)]
         DB --> StoredProcs[18 Procedimientos Almacenados: PA_*]
         DB --> SqlViews[7 Vistas SQL Optimizadas: view_active_*, vista_*]
@@ -176,7 +187,7 @@ sequenceDiagram
         Controller->>BD: Consulta historias clínicas activas
         BD-->>Controller: Retorna listado coincidente
         Recepcion->>Controller: Selecciona paciente y agenda cita (store)
-        Controller->>BD: Verifica duplicidad activa en la fecha y genera turno secuencial
+        Controller->>BD: Reutiliza la cita activa de esa fecha o genera el turno siguiente
         Controller-->>Recepcion: Cita agendada con # de turno asignado
     end
     Recepcion->>Controller: Actualiza estado a "En Espera" (id_estado: 7)
@@ -199,10 +210,17 @@ sequenceDiagram
     Medico->>Controller: Selecciona fármacos del vademécum y define posología
     Controller->>BD: Ejecuta transacción: guarda controles, control_diagnostico, control_medicacion
     Medico->>Controller: Solicita impresión de receta (Formato 'a4' o 'a5')
-    Controller->>BD: Obtiene datos del paciente, membrete de empresa y firma digital del usuario
+    Controller->>BD: Obtiene datos del paciente y membrete de empresa
     Controller->>PDF: Renderiza vista Blade correspondiente (pdf-a4 o pdf-a5)
-    PDF-->>Medico: Entrega documento PDF estructurado y firmado
-    Medico->>Paciente: Entrega receta impresa con indicaciones
+    PDF-->>Medico: Entrega documento PDF
+    alt Entrega impresa
+        Medico->>Paciente: Entrega receta impresa con indicaciones
+    else Envío por WhatsApp (permiso whatsapp_enviar)
+        Medico->>Controller: sendWhatsApp con número y formato
+        Controller->>PDF: Renderiza la receta con firma y sello
+        Controller->>Paciente: Envía el PDF mediante Apachiy
+        Controller->>BD: Registra el envío en audit_logs
+    end
 ```
 
 ### 2.3 Pila Tecnológica y Dependencias Principales
@@ -212,19 +230,19 @@ sequenceDiagram
 | **Lenguaje Core** | PHP | `^8.1` / `8.3.6` | Motor de ejecución del servidor con soporte de tipado estricto y constructor promotion. |
 | **Framework Web** | `laravel/framework` | `^10.10` | Arquitectura MVC, inyección de dependencias, Eloquent ORM, validación y migraciones. |
 | **Framework Frontend Reactivo** | `vue` | `^3.5.43` | Reactividad declarativa, Single File Components (`.vue`), Composition API y `<script setup>`. |
-| **Enrutamiento SPA Cliente** | `vue-router` / `spa-engine.js` | `^4.6.4` | Navegación SPA híbrida sin recargas completas conservando cabecera, barra lateral y pie de página. |
+| **Enrutamiento SPA Cliente** | `vue-router` / `spa-engine.js` | `^4.6.4` | `vue-router` en el portal público; `spa-engine.js` en el panel, para navegar sin recargas completas. |
 | **Gestión de Estado Reactivo** | `pinia` | `^4.0.3` | Tienda de estado global y modular con 31 stores reactivos para cada dominio del sistema. |
 | **Empaquetador y Bundler** | `vite` | `^5.0.0` | Servidor de compilación ultrarrápido con Hot Module Replacement (HMR) y generación de assets. |
 | **Plugin Vue para Vite** | `@vitejs/plugin-vue` | `^6.0.10` | Compilación y transformación de SFCs de Vue en el pipeline de Vite. |
 | **Integración Laravel-Vite** | `laravel-vite-plugin`| `^1.0.0` | Directivas Blade `@vite` para enlace y resolución automática de manifiesto de chunks. |
 | **Cliente HTTP Frontend** | `axios` | `^1.20.0` | Cliente asíncrono para peticiones REST a controladores con manejo de CSRF token. |
 | **Microservicio IA Radiología (Opcional)** | Python / `FastAPI` / `onnxruntime` | `3.12` / `0.115.5` / `1.20.1` | Inferencia local en CPU para radiografías de tórax (`ml-service/`), Pillow y `pydicom` en `127.0.0.1:8500`. |
-| **Generador PDF** | `barryvdh/laravel-dompdf` | `^3.1` | Renderizado de documentos clínicos y recetas médicas duales (A4 / A5) con firma digital. |
+| **Generador PDF** | `barryvdh/laravel-dompdf` | `^3.1` | Renderizado de documentos clínicos y recetas médicas duales (A4 / A5). |
 | **Gestión de Permisos** | `spatie/laravel-permission` | `^6.21` | Implementación de RBAC en rutas, vistas y controladores con interfaz dual-panel. |
 | **Copias de Seguridad** | `spatie/laravel-backup` | `^8.8` | Respaldo periódico programado de la base de datos y archivos multimedia de exámenes. |
-| **Notificaciones WhatsApp** | `netflie/whatsapp-cloud-api`| `^2.2` | Conexión directa a Meta Cloud API para confirmación de citas del portal web. |
-| **Cliente HTTP Backend** | `guzzlehttp/guzzle` | `^7.2` | Consultas HTTP a la API de RENIEC y a las APIs de IA (DeepSeek / Kimi). |
-| **Machine Learning** | `php-ai/php-ml` | `^0.10.0` | Utilidades de predicción y análisis algorítmico en PHP. |
+| **Notificaciones WhatsApp** | `netflie/whatsapp-cloud-api`| `^2.2` | Instalado, pero sin uso en el código: el envío se hace con Apachiy. |
+| **Cliente HTTP Backend** | `guzzlehttp/guzzle` | `^7.2` | Cliente HTTP para Apachiy, Decolecta y `ml-service`. |
+| **Machine Learning** | `php-ai/php-ml` | `^0.10.0` | Instalado, pero sin uso en el código. |
 | **Autenticación API** | `laravel/sanctum` | `^3.3` | Emisión de tokens de autenticación para servicios móviles y API. |
 | **UI Framework** | AdminLTE | `v3.2` | Plantilla administrativa basada en Bootstrap 4.6. |
 | **Gráficos Estadísticos** | Highcharts JS | `v10+` | Renderizado de tableros epidemiológicos interactivos, series de tiempo y drilldown mensual. |
@@ -232,10 +250,10 @@ sequenceDiagram
 
 ### 2.4 Arquitectura Frontend Reactiva (Vue 3, Pinia y Vite)
 
-El sistema implementa una arquitectura **SPA Híbrida** sobre vistas Blade / AdminLTE 3 impulsada por el motor [`resources/js/spa-engine.js`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/resources/js/spa-engine.js), donde los módulos reactivos desarrollados en **Vue 3** y compilados con **Vite 5** se montan dinámicamente sin perder la persistencia de la barra lateral ni la cabecera:
+El sistema implementa una arquitectura **SPA Híbrida** sobre vistas Blade / AdminLTE 3 impulsada por el motor [`resources/js/spa-engine.js`](resources/js/spa-engine.js), donde los módulos reactivos desarrollados en **Vue 3** y compilados con **Vite 5** se montan dinámicamente sin perder la persistencia de la barra lateral ni la cabecera:
 
 #### 1. Configuración Modular de Vite (`vite.config.js`)
-En lugar de un bundle monolítico, el archivo `vite.config.js` expone **30 puntos de entrada modulares** (`resources/js/modules/*.js`), permitiendo la carga condicional de JavaScript exclusivamente en las vistas donde se requiere (ej. `specialties.js`, `appointments-see.js`, `exam-form.js`, `config.js`, `dashboard.js`, `quickview.js`, etc.).
+En lugar de un bundle monolítico, el archivo `vite.config.js` expone **34 puntos de entrada**: 31 módulos (`resources/js/modules/*.js`), `app.js` y dos hojas de estilo, permitiendo la carga condicional de JavaScript exclusivamente en las vistas donde se requiere (ej. `specialties.js`, `appointments-see.js`, `exam-form.js`, `config.js`, `dashboard.js`, `quickview.js`, etc.).
 
 #### 2. Gestión de Estado con Pinia (`resources/js/stores/`)
 Se implementan **31 stores de Pinia** que desacoplan la lógica de presentación del consumo de datos:
@@ -251,6 +269,8 @@ Se implementan **31 stores de Pinia** que desacoplan la lógica de presentación
 #### 4. Composables de Negocio (`resources/js/composables/`)
 - `useClientPagination.js`: Encapsula la lógica de paginación en cliente para conjuntos de datos (historiales clínicos), fijando un estándar de **10 registros por página** con controles responsivos (anterior, siguiente, salto directo a página y contador de rango).
 - `useHighcharts.js`: Abstrae la inicialización reactiva y redimensionamiento de gráficos epidemiológicos.
+- `useWhatsAppSend.js`: Envía el documento por WhatsApp y arma la sección de envío de la alerta de guardado. Nunca reintenta.
+- `useSitePage.js`: Carga los datos y el SEO de cada vista del portal público.
 - `useTipoAtencionModal.js`: Gestiona el diálogo interactivo de cambio de tipo de atención (`Nuevo`, `Control`, `Continuador`).
 
 #### 5. Modales Clínicos y Administrativos Especializados
@@ -266,7 +286,7 @@ Se implementan **31 stores de Pinia** que desacoplan la lógica de presentación
 ## 3. Capa de Seguridad, Autenticación, Credenciales y Auditoría
 
 ### 3.1 Control de Acceso y Pipeline de Middleware
-El archivo [`app/Http/Kernel.php`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/app/Http/Kernel.php) configura la secuencia de filtros obligatorios para cada solicitud HTTP:
+El archivo [`app/Http/Kernel.php`](app/Http/Kernel.php) configura la secuencia de filtros obligatorios para cada solicitud HTTP:
 
 ```
 [Cliente HTTP]
@@ -289,7 +309,7 @@ El archivo [`app/Http/Kernel.php`](file:///media/gercova/DATA1/PROYECTOS%20WEB/n
        └─► [permission:nombre_permiso] (Middleware personalizado CheckPermission)
 ```
 
-#### Middleware `CheckPermission` ([`app/Http/Middleware/CheckPermission.php`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/app/Http/Middleware/CheckPermission.php))
+#### Middleware `CheckPermission` ([`app/Http/Middleware/CheckPermission.php`](app/Http/Middleware/CheckPermission.php))
 Permite evaluar listas de permisos utilizando separadores por coma o mediante el operador lógico pleca (`|`). Si el usuario autenticado posee al menos uno de los permisos declarados, se autoriza el paso; en caso contrario, se interrumpe la ejecución arrojando una excepción HTTP `403 (No tienes permiso para realizar esta acción)`.
 
 #### Middleware `PreventBackHistory` y `PreventBrowserCacheAfterLogout`
@@ -302,7 +322,7 @@ Expires: Fri, 01 Jan 1990 00:00:00 GMT
 Esto impide que una terminal compartida en el consultorio exponga historias clínicas o datos sensibles de pacientes al presionar el botón "Atrás" del navegador tras finalizar la sesión.
 
 ### 3.2 Mecanismo Anti Fuerza Bruta y Protección de Sesión
-El controlador [`app/Http/Controllers/auth/AuthController.php`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/app/Http/Controllers/auth/AuthController.php) resguarda el punto de entrada al sistema:
+El controlador [`app/Http/Controllers/auth/AuthController.php`](app/Http/Controllers/auth/AuthController.php) resguarda el punto de entrada al sistema:
 1. **Limitación de Tasa (Rate Limiting):** Se evalúa la llave criptográfica `throttleKey` conformada por la transliteración del correo electrónico y la dirección IP del cliente:
    ```php
    Str::transliterate(Str::lower($request->input('email')).'|'.$request->ip());
@@ -319,30 +339,39 @@ En la gestión de usuarios y en el perfil personal del facultativo (`/admin/prof
 - **Registro Nacional de Especialista (RNE):** Almacenado en la columna `rne` de la tabla `users`.
 - **Firma Digitalizada (`firma_digital`):** Carga segura de imagen de firma y sello en `storage/app/public/signatures/`.
   - El modelo `User` expone el accesor dinámico `digital_signature_url`, que verifica la existencia física en el disco `public` antes de generar la URL absoluta.
-  - La firma se incrusta automáticamente en las recetas médicas (A4 y A5), informes clínicos y evaluaciones de riesgo quirúrgico.
+  - `User::canSignDocuments()` exige nombre, CMP, RNE e imagen de firma existente.
+
+| Documento | Impreso | Enviado por WhatsApp |
+| :--- | :--- | :--- |
+| Recetas (exámenes y controles) | Sin firma; membrete con nombre, CMP y RNE de quien registró la receta o, si no tiene CMP, de quien la imprime. Si ninguno lo tiene, en blanco | Firma y sello obligatorios |
+| Informes y riesgo quirúrgico | Firma opcional, del usuario que imprime | Firma y sello obligatorios |
+
+En los envíos firma quien registró el documento; si no puede firmar, quien lo envía. Si ninguno tiene credenciales completas, el servidor responde `422 signature_missing` y no envía nada.
 
 ### 3.4 Trazabilidad y Auditoría Transaccional Inmutable (`AuditLogTrait`)
-El sistema implementa el trait [`app/Traits/AuditLogTrait.php`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/app/Traits/AuditLogTrait.php) en los modelos clínicos y de seguridad (`History`, `Cita`, `Appointment`, `Exam`, `Report`, `Risk`, `User`). Intercepta automáticamente los eventos de Eloquent:
-- `created`: Registra la acción `created`, el módulo, el identificador y el objeto creado en formato JSON en `new_data`.
-- `updated`: Registra la acción `updated`, documentando en `old_data` los atributos modificados previos al cambio y en `new_data` los nuevos valores persistidos.
-- `deleted`: Registra la acción `deleted` junto con el estado del registro inmediatamente antes de su baja lógica.
-- Toda transacción almacena de forma inmutable el `user_id` autenticado, la dirección IP del cliente y el User-Agent del navegador en la tabla `audit_logs`.
+El sistema implementa el trait [`app/Traits/AuditLogTrait.php`](app/Traits/AuditLogTrait.php) en los modelos clínicos, de catálogo y de seguridad (columna «Rasgos» de la sección 6). Intercepta automáticamente los eventos de Eloquent:
+- `create`: módulo e identificador del registro creado.
+- `update`: además guarda en `old_data` los valores previos al cambio.
+- `delete`: guarda en `new_data` el estado del registro al eliminarlo.
+- `access`: cada petición autenticada (`LogUserActivity`).
+- `whatsapp`: cada envío, con número, archivo, firmante, resultado e identificador del mensaje.
+- Todos los registros incluyen `user_id`, dirección IP y User-Agent.
 
 ---
 
 ## 4. Especificación Detallada de Módulos y Controladores
 
 ### 4.1 Módulo Operativo: Citas, Turnos y Sala de Espera (`CitasController`)
-- **Controlador:** [`app/Http/Controllers/CitasController.php`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/app/Http/Controllers/CitasController.php)
+- **Controlador:** [`app/Http/Controllers/CitasController.php`](app/Http/Controllers/CitasController.php)
 - **Modelos:** `Cita`, `History`, `AppointmentStatus`, `TipoAtencion`
 - **Validadores:** `QuickPatientValidate`, `RescheduleValidate`
-- **Vista Principal:** Integrada en [`resources/views/home/index.blade.php`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/resources/views/home/index.blade.php) y motor JavaScript [`public/js/forms/citas.js`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/public/js/forms/citas.js)
+- **Vista Principal:** Integrada en [`resources/views/home/index.blade.php`](resources/views/home/index.blade.php) y componentes Vue en [`resources/js/components/home/`](resources/js/components/home)
 
 #### Funcionalidades y Acciones
 1. `index(Request $request)`: Redirecciona al panel principal `home` conservando los parámetros de consulta por fecha.
 2. `list(Request $request)`: Retorna la lista de citas del día para la tabla interactiva AJAX. Aplica ordenamiento secuencial FIFO (`COALESCE(numero_turno, 999999) ASC, created_at ASC`), genera badges coloreados del tipo de atención y renderiza el grupo de botones de acciones clínicas contextuales.
 3. `stats(Request $request)`: Retorna los contadores estadísticos del día: total de citas, en espera (sala), atendidos, pendientes y cancelados.
-4. `store(Request $request)`: Agenda una cita para un paciente existente. Valida que el paciente no tenga ya otra cita activa en la misma fecha (excluyendo canceladas). Asigna de forma automática el siguiente turno secuencial disponible para el día.
+4. `store(Request $request)`: Agenda una cita para un paciente existente. Si ya tiene una cita activa en esa fecha (no cancelada), la actualiza y conserva su turno; si no, asigna el siguiente turno del día.
 5. `quickPatient(QuickPatientValidate $request)`: Registra a un nuevo paciente con valores demográficos seguros y genera su primera cita con turno secuencial en una única transacción atómica (`DB::beginTransaction`).
 6. `reschedule(RescheduleValidate $request, int $id)`: Reagenda una cita para una nueva fecha. Valida que el paciente no tenga otra cita activa en el día de destino, asigna un nuevo número de turno secuencial y actualiza el estado a `4 (Reagendado)`.
 7. `updateStatus(Request $request, int $id)`: Modifica el estado de la cita (`En Espera`, `Atendido`, `Cancelado`, etc.).
@@ -354,17 +383,21 @@ El sistema implementa el trait [`app/Traits/AuditLogTrait.php`](file:///media/ge
 ---
 
 ### 4.2 Módulo Clínico: Historia Clínica Electrónica (`HistoriesController`)
-- **Controlador:** [`app/Http/Controllers/hcl/HistoriesController.php`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/app/Http/Controllers/hcl/HistoriesController.php)
-- **Modelo:** [`app/Models/History.php`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/app/Models/History.php)
-- **Validador:** [`app/Http/Requests/HistoryValidate.php`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/app/Http/Requests/HistoryValidate.php)
-- **Vistas:** [`resources/views/hcl/histories/`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/resources/views/hcl/histories) y componentes Vue en [`resources/js/components/histories/`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/resources/js/components/histories)
+- **Controlador:** [`app/Http/Controllers/hcl/HistoriesController.php`](app/Http/Controllers/hcl/HistoriesController.php)
+- **Modelo:** [`app/Models/History.php`](app/Models/History.php)
+- **Validador:** [`app/Http/Requests/HistoryValidate.php`](app/Http/Requests/HistoryValidate.php)
+- **Vistas:** [`resources/views/hcl/histories/`](resources/views/hcl/histories) y componentes Vue en [`resources/js/components/histories/`](resources/js/components/histories)
 
 #### Funcionalidades y Acciones
-1. `index()`: Despliega el listado principal de pacientes administrado mediante JTable.
+1. `index()`: Listado principal de pacientes (`HistoriesIndex.vue`), con filtro de pre-registros.
 2. `list(Request $request)`: Consume la vista SQL `view_active_histories` para ofrecer paginación rápida por servidor (`jtStartIndex`, `jtPageSize`) con cálculo exacto de edad cronológica.
 3. `add()` / `edit(History $history)`: Formularios de apertura y modificación de expediente, vinculando catálogos de Ubigeo, Ocupaciones CIUO, Grados de Instrucción, Grupos Sanguíneos y Tipos de Atención.
-4. `store(HistoryValidate $request)`: Almacena o actualiza la historia clínica. Al registrar un nuevo paciente (`isNew`), calcula el IPA y encola automáticamente un registro en la tabla `citas` para la atención del día.
-5. `searchDni(Request $request)`: Consulta sincrónica con RENIEC vía API REST Decolecta.
+4. `store(HistoryValidate $request)`: Almacena o actualiza la historia clínica. Cada guardado, también al editar, agenda al paciente en la cola del día o actualiza la cita que ya tenga hoy. Guardar la ficha completa convierte un pre-registro web en historia.
+5. Consulta y control de documentos:
+   - `lookupDocument`: DNI o RUC en Apachiy, con los datos listos para el formulario de historia.
+   - `searchDni`: DNI en Decolecta, usado por el registro rápido.
+   - `checkDni`: indica si el documento ya tiene historia, activa o desactivada.
+   - `reactivate`: reactiva una historia desactivada y devuelve sus datos.
 6. `searchLocation(Request $request)`: Búsqueda dinámica de Ubigeo territorial por código, departamento, provincia o distrito.
 7. `searchOccupation(Request $request)`: Búsqueda predictiva de ocupaciones CIUO.
 8. `quickView(int|string $id)`: Retorna un resumen JSON para la ventana modal reactiva de consulta rápida (`QuickViewModal.vue`), incorporando datos de filiación, signos vitales recientes y últimos exámenes/controles.
@@ -373,11 +406,11 @@ El sistema implementa el trait [`app/Traits/AuditLogTrait.php`](file:///media/ge
 ---
 
 ### 4.3 Módulo Clínico: Controles Médicos y Recetas Duales A4/A5 (`AppointmentsController`)
-- **Controlador:** [`app/Http/Controllers/hcl/AppointmentsController.php`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/app/Http/Controllers/hcl/AppointmentsController.php)
+- **Controlador:** [`app/Http/Controllers/hcl/AppointmentsController.php`](app/Http/Controllers/hcl/AppointmentsController.php)
 - **Modelos:** `Appointment` (tabla `controles`), `DiagnosticAppointment`, `MedicationAppointment`, `Enterprise`
-- **Validador:** [`app/Http/Requests/AppointmentValidate.php`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/app/Http/Requests/AppointmentValidate.php)
-- **Servicio:** [`app/Services/TableViewService.php`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/app/Services/TableViewService.php)
-- **Componentes Vue:** [`AppointmentsSee.vue`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/resources/js/components/appointments/AppointmentsSee.vue), [`PrescriptionDetailModal.vue`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/resources/js/components/shared/PrescriptionDetailModal.vue)
+- **Validador:** [`app/Http/Requests/AppointmentValidate.php`](app/Http/Requests/AppointmentValidate.php)
+- **Servicio:** [`app/Services/TableViewService.php`](app/Services/TableViewService.php)
+- **Componentes Vue:** [`AppointmentsSee.vue`](resources/js/components/appointments/AppointmentsSee.vue), [`PrescriptionDetailModal.vue`](resources/js/components/shared/PrescriptionDetailModal.vue)
 
 #### Funcionalidades y Acciones
 1. `index()` / `see(History $hc)`: Panel de visualización de consultas y controles asociados a un paciente (`/admin/appointments/see/{hc}`).
@@ -389,37 +422,39 @@ El sistema implementa el trait [`app/Traits/AuditLogTrait.php`](file:///media/ge
 5. `listAppointments(History $hc)`: Invoca el procedimiento almacenado `PA_getAppointmentsByMedicalHistory`.
 6. `listOfDiagnosticsByApp(Appointment $ap)`: Invoca el procedimiento `PA_getDiagnosticByAppointment`.
 7. `listOfMedicationByApp(Appointment $ap)`: Invoca el procedimiento `PA_getMedicationByAppointment`.
-8. `printPrescription(Appointment $ap, string $format = 'a5')`: Genera el documento PDF de la receta médica a través de DomPDF. Soporta formato `a4` (expediente clínico completo) o `a5` (recetario de mano), incrustando el membrete institucional de Medytarq SAC y la firma digitalizada del médico especialista con CMP y RNE.
+8. `printPrescription(Appointment $ap, string $format = 'a5')`: Genera el documento PDF de la receta médica a través de DomPDF. Soporta formato `a4` (expediente clínico completo) o `a5` (recetario de mano), con el membrete de la clínica. La impresión no lleva firma.
+   - `sendWhatsApp`: Envía la receta en PDF, con firma y sello, al número indicado. Exige `whatsapp_enviar` además del permiso del módulo (sección 5.2).
 9. `destroy(Appointment $ap)`: Eliminación lógica del control médico.
 10. `destroyDiagnosticAppointment` / `destroyMedicationAppointment`: Eliminación individual de diagnósticos o prescripciones específicas de la consulta.
 
 ---
 
 ### 4.4 Módulo Clínico: Exámenes Auxiliares, Espirometría e Imagenología (`ExamsController`)
-- **Controlador:** [`app/Http/Controllers/hcl/ExamsController.php`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/app/Http/Controllers/hcl/ExamsController.php)
+- **Controlador:** [`app/Http/Controllers/hcl/ExamsController.php`](app/Http/Controllers/hcl/ExamsController.php)
 - **Modelos:** `Exam`, `ExamType`, `DiagnosticExam`, `MedicationExam`, `Imagen`
-- **Validador:** [`app/Http/Requests/ExamValidate.php`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/app/Http/Requests/ExamValidate.php)
-- **Componentes Vue:** [`ExamsSee.vue`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/resources/js/components/exams/ExamsSee.vue), [`ExamForm.vue`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/resources/js/components/exams/ExamForm.vue), [`ImagesUploader.vue`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/resources/js/components/exams/ImagesUploader.vue), [`ExamImageModal.vue`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/resources/js/components/exams/ExamImageModal.vue), [`PrescriptionDetailModal.vue`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/resources/js/components/shared/PrescriptionDetailModal.vue)
+- **Validador:** [`app/Http/Requests/ExamValidate.php`](app/Http/Requests/ExamValidate.php)
+- **Componentes Vue:** [`ExamsSee.vue`](resources/js/components/exams/ExamsSee.vue), [`ExamForm.vue`](resources/js/components/exams/ExamForm.vue), [`ImagesUploader.vue`](resources/js/components/exams/ImagesUploader.vue), [`ExamImageModal.vue`](resources/js/components/exams/ExamImageModal.vue), [`PrescriptionDetailModal.vue`](resources/js/components/shared/PrescriptionDetailModal.vue)
 
 #### Funcionalidades y Acciones
 1. `index()` / `see(History $hc)`: Listado cronológico de exámenes auxiliares realizados al paciente (`/admin/exams/see/{hc}`).
    - **Paginación en Cliente (10 registros por página):** Implementada con `useClientPagination.js`.
    - **Modal Interactivo de Detalle (`PrescriptionDetailModal.vue`):** Despliega diagnósticos CIE-10, medicación y acceso directo a formatos PDF A4/A5.
-2. `add(History $hc)` / `edit(Exam $ex)`: Registro de funciones vitales completas, examen físico general, paneles laboratoriales, fluidos pleurales (ADA, PAP, cultivos) y parámetros espirométricos (FEV1, FVC, FEV1/FVC basal y post-BD).
+2. `add(History $hc)` / `edit(Exam $ex)`: Registro de funciones vitales completas, examen físico general, paneles laboratoriales, fluidos pleurales (ADA, PAP, cultivos) y función pulmonar en texto libre (`funcionpulmonar`).
    - **Tabla y Visor Modal de Imágenes Radiológicas (`/admin/exams/edit/{ex}`):** `edit.blade.php` e `ImageResource` validan la existencia física de cada archivo en el disco `public` y resuelven su URL relativa al host activo mediante `asset('storage/...')`. En `ImagesUploader.vue`, cada imagen muestra su miniatura (o indicador seguro cuando el archivo no existe en disco), fecha de examen y botón **Ver**, abriendo `ExamImageModal.vue` con vista ampliable (zoom), nombre de archivo, fecha del examen, fecha de carga y estado físico.
 3. `store(ExamValidate $request)`: Guarda el examen, asocia diagnósticos CIE-10, fármacos administrados y procesa la carga múltiple de imágenes médicas (`imagenes`) almacenadas en `storage/app/public/img/pacientes/{dni}`. Tras `DB::commit()`, invoca `queueRadiologyAnalysis(Exam $exam)` en modo no bloqueante (`try/catch`) si `RADIOLOGY_AI_ENABLED=true`.
 4. `viewDetail(Exam $ex)`: Retorna el detalle clínico del examen mediante JSON.
 5. `viewExamImage(Imagen $image)` / `listOfImagesByExam(Exam $ex)`: Consulta metadatos (`ImageResource`), estado de existencia en disco y listado de radiografías para el visor modal.
-6. `printPrescription(Exam $ex, string $format = 'a5')`: Emisión de receta o constancia de examen auxiliar en PDF (A4 / A5).
+6. `printPrescription(Exam $ex, string $format = 'a5')`: Emisión de la receta del examen en PDF (A4 / A5), sin firma.
+   - `sendWhatsApp`: Envía la receta en PDF, con firma y sello, al número indicado. Exige `whatsapp_enviar` además del permiso del módulo (sección 5.2).
 7. `destroy(Exam $ex)` / `destroyExamImage(Imagen $ix)`: Eliminación lógica del examen o desvinculación individual de imágenes diagnósticas.
 
 ---
 
 ### 4.5 Módulo Clínico: Informes Médicos Formales (`ReportsController`)
-- **Controlador:** [`app/Http/Controllers/hcl/ReportsController.php`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/app/Http/Controllers/hcl/ReportsController.php)
+- **Controlador:** [`app/Http/Controllers/hcl/ReportsController.php`](app/Http/Controllers/hcl/ReportsController.php)
 - **Modelos:** `Report` (tabla `historia_informe`), `DiagnosticReport`, `History`
-- **Validador:** [`app/Http/Requests/ReportValidate.php`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/app/Http/Requests/ReportValidate.php)
-- **Componentes Vue:** [`ReportsSee.vue`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/resources/js/components/reports/ReportsSee.vue), [`ReportDetailModal.vue`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/resources/js/components/reports/ReportDetailModal.vue)
+- **Validador:** [`app/Http/Requests/ReportValidate.php`](app/Http/Requests/ReportValidate.php)
+- **Componentes Vue:** [`ReportsSee.vue`](resources/js/components/reports/ReportsSee.vue), [`ReportDetailModal.vue`](resources/js/components/reports/ReportDetailModal.vue)
 
 #### Funcionalidades y Acciones
 1. `index()` / `see(History $hc)`: Historial de informes médicos emitidos al paciente (`/admin/reports/see/{hc}`).
@@ -428,16 +463,17 @@ El sistema implementa el trait [`app/Traits/AuditLogTrait.php`](file:///media/ge
 2. `add(History $hc)` / `edit(Report $rp)`: Formulario estructurado para emisión de dictámenes: antecedentes, historia de la enfermedad actual, examen físico, exámenes complementarios, correlación diagnóstica CIE-10, tratamiento y sugerencias.
 3. `store(ReportValidate $request)`: Persistencia transaccional del informe y sus diagnósticos vinculados.
 4. `listReports(History $hc)`: Invoca el procedimiento almacenado `PA_getReportsByMedicalHistory`.
-5. `printReport(Request $request, Report $rp)`: Renderizado y descarga de informe clínico oficial en PDF con formato membretado, sellos institucionales y firma médica digitalizada.
+5. `printReport(Request $request, Report $rp)`: Renderizado y descarga de informe clínico oficial en PDF, con firma opcional (`?signature=1`) del usuario que imprime.
+   - `sendWhatsApp`: Envía el informe en PDF, con firma y sello, al número indicado. Exige `whatsapp_enviar` además del permiso del módulo (sección 5.2).
 6. `destroy(Report $rp)` / `destroyDiagnosticReport`: Anulación del informe o retiro de diagnósticos específicos.
 
 ---
 
 ### 4.6 Módulo Clínico: Informes de Riesgo Quirúrgico Neumológico (`RisksController`)
-- **Controlador:** [`app/Http/Controllers/hcl/RisksController.php`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/app/Http/Controllers/hcl/RisksController.php)
+- **Controlador:** [`app/Http/Controllers/hcl/RisksController.php`](app/Http/Controllers/hcl/RisksController.php)
 - **Modelos:** `Risk` (tabla `historia_riesgo`), `History`
-- **Validador:** [`app/Http/Requests/RiskValidate.php`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/app/Http/Requests/RiskValidate.php)
-- **Componentes Vue:** [`RisksSee.vue`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/resources/js/components/risks/RisksSee.vue), [`RiskDetailModal.vue`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/resources/js/components/risks/RiskDetailModal.vue)
+- **Validador:** [`app/Http/Requests/RiskValidate.php`](app/Http/Requests/RiskValidate.php)
+- **Componentes Vue:** [`RisksSee.vue`](resources/js/components/risks/RisksSee.vue), [`RiskDetailModal.vue`](resources/js/components/risks/RiskDetailModal.vue)
 
 #### Funcionalidades y Acciones
 1. `index()` / `see(History $hc)`: Listado de evaluaciones preoperatorias registradas (`/admin/risks/see/{hc}`).
@@ -446,20 +482,21 @@ El sistema implementa el trait [`app/Traits/AuditLogTrait.php`](file:///media/ge
 2. `add(History $hc)` / `edit(Risk $rk)`: Formulario de valoración prequirúrgica: motivo de intervención, antecedentes cardiorrespiratorios, examen físico segmentario, pruebas de espirometría/gases arteriales, estratificación de riesgo neumológico (Bajo, Moderado, Alto) y recomendaciones anestésicas perioperatorias.
 3. `store(RiskValidate $request)`: Guarda o actualiza la evaluación de riesgo.
 4. `listRisks(History $hc)`: Invoca el procedimiento `PA_getRisksByMedicalHistory`.
-5. `printRiskReport(Request $request, Risk $rk)`: Emisión del informe de riesgo preoperatorio en PDF para adjuntar a la historia quirúrgica del paciente.
+5. `printRiskReport(Request $request, Risk $rk)`: Emisión del informe de riesgo en PDF, con firma opcional (`?signature=1`).
+   - `sendWhatsApp`: Envía el informe en PDF, con firma y sello, al número indicado. Exige `whatsapp_enviar` además del permiso del módulo (sección 5.2).
 6. `destroy(Risk $rk)`: Eliminación lógica del registro.
 
 ---
 
 ### 4.7 Módulo Estadístico y Analítica Epidemiológica (`StatisticsController`)
-- **Controlador:** [`app/Http/Controllers/hcl/StatisticsController.php`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/app/Http/Controllers/hcl/StatisticsController.php)
-- **Vistas:** [`resources/views/hcl/statistics/index.blade.php`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/resources/views/hcl/statistics/index.blade.php) y componentes Vue en [`resources/js/components/statistics/`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/resources/js/components/statistics)
+- **Controlador:** [`app/Http/Controllers/hcl/StatisticsController.php`](app/Http/Controllers/hcl/StatisticsController.php)
+- **Vistas:** [`resources/views/hcl/statistics/index.blade.php`](resources/views/hcl/statistics/index.blade.php) y componentes Vue en [`resources/js/components/statistics/`](resources/js/components/statistics)
 
 #### Endpoints y Métricas Epidemiológicas
 1. `index()`: Vista principal del dashboard analítico.
 2. `getCountRows()`: Métricas acumuladas: total de historias clínicas, exámenes auxiliares, citas de control y nuevos pacientes admitidos.
 3. `HCByMonth()` / `getAnnualData($year)`: Serie temporal de 12 meses comparando el volumen mensual de historias clínicas y atenciones.
-4. **Drill-Down Interactivo por Mes y Categoría (`ProductionReportChart.vue`):** Al interactuar con el gráfico de barras del "Reporte de Historias Clínicas" (producción de historias, exámenes y controles), hacer clic sobre cualquier barra permite profundizar inmediatamente hacia una vista mensual detallada de dicha categoría en el mes seleccionado. El gráfico incluye un botón largo y estilizado de "Volver al Reporte Anual" para restablecer la vista panorámica sin recargar la página.
+4. **Drill-Down Interactivo por Mes y Categoría (`AnnualChart.vue`, `getMonthlyDetail`):** Al interactuar con el gráfico de barras del "Reporte de Historias Clínicas" (producción de historias, exámenes y controles), hacer clic sobre cualquier barra permite profundizar inmediatamente hacia una vista mensual detallada de dicha categoría en el mes seleccionado. El gráfico incluye un botón largo y estilizado de "Volver al Reporte Anual" para restablecer la vista panorámica sin recargar la página.
 5. `getDiagnosticsByExam()`: Ranking interactivo del **Top 15 de diagnósticos más frecuentes** en la práctica neumológica del centro.
 6. `getDrugsByExam()`: Ranking interactivo del **Top 15 de fármacos respiratorios más recetados**.
 7. `getHistoriesBySex()`: Distribución demográfica por sexo biológico (Masculino / Femenino).
@@ -474,33 +511,36 @@ El sistema implementa el trait [`app/Traits/AuditLogTrait.php`](file:///media/ge
 
 | Controlador | Modelo Principal | Endpoint Base | Responsabilidad Funcional |
 | :--- | :--- | :--- | :--- |
-| [`CategoriesController`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/app/Http/Controllers/maintenance/CategoriesController.php) | `Category` (`droga_categoria`) | `/admin/categories` | Gestión CRUD de familias farmacológicas (Broncodilatadores, Corticoides, etc.). |
-| [`PresentationsController`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/app/Http/Controllers/maintenance/PresentationsController.php) | `Presentation` (`droga_presentacion`) | `/admin/presentations` | Gestión CRUD de formas farmacéuticas (Inhalador MDI, Polvo seco DPI, Tabletas, Jarabes). |
-| [`DrugsController`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/app/Http/Controllers/maintenance/DrugsController.php) | `Drug` (`drogas`) | `/admin/drugs` | Vademécum activo de fármacos y concentraciones, consumiendo la vista SQL `view_active_drugs`. |
-| [`DiagnosticsController`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/app/Http/Controllers/maintenance/DiagnosticsController.php) | `Diagnostic` (`diagnosticos`) | `/admin/diagnostics` | Catálogo de enfermedades CIE-10 con búsqueda predictiva AJAX (`advancedSearch` y `autocomplete`). |
-| [`OccupationsController`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/app/Http/Controllers/maintenance/OccupationsController.php) | `Occupation` (`ocupaciones`) | `/admin/occupations` | Catálogo de ocupaciones CIUO para vigilancia de riesgos respiratorios en el trabajo. |
+| [`CategoriesController`](app/Http/Controllers/maintenance/CategoriesController.php) | `Category` (`droga_categoria`) | `/admin/categories` | Gestión CRUD de familias farmacológicas (Broncodilatadores, Corticoides, etc.). |
+| [`PresentationsController`](app/Http/Controllers/maintenance/PresentationsController.php) | `Presentation` (`droga_presentacion`) | `/admin/presentations` | Gestión CRUD de formas farmacéuticas (Inhalador MDI, Polvo seco DPI, Tabletas, Jarabes). |
+| [`DrugsController`](app/Http/Controllers/maintenance/DrugsController.php) | `Drug` (`drogas`) | `/admin/drugs` | Vademécum activo de fármacos y concentraciones, consumiendo la vista SQL `view_active_drugs`. |
+| [`DiagnosticsController`](app/Http/Controllers/maintenance/DiagnosticsController.php) | `Diagnostic` (`diagnosticos`) | `/admin/diagnostics` | Catálogo de enfermedades CIE-10 con búsqueda predictiva AJAX (`advancedSearch` y `autocomplete`). |
+| [`OccupationsController`](app/Http/Controllers/maintenance/OccupationsController.php) | `Occupation` (`ocupaciones`) | `/admin/occupations` | Catálogo de ocupaciones CIUO para vigilancia de riesgos respiratorios en el trabajo. |
 
 ---
 
 ### 4.9 Módulo de Seguridad y Administración de Usuarios y Roles
 
-#### [`UsersController`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/app/Http/Controllers/security/UsersController.php)
+#### [`UsersController`](app/Http/Controllers/security/UsersController.php)
 - Gestión integral de usuarios con validación `UserValidate`.
 - Visualización consolidada mediante la vista SQL `view_user_roles_last_login`.
 - Asignación y revocación de roles Spatie Permission y permisos directos por usuario (`storePermission`).
 - Reseteo administrativo de contraseñas mediante `storePassword` con `ResetPasswordValidate`.
 - Submódulo **Mi Perfil (`profile.edit` / `profile.update`)**: Actualización de avatar, biografía, número de colegiatura médica (`cmp`), registro de especialista (`rne`) y carga de la firma digitalizada (`firma_digital`) utilizada en recetas e informes.
 
-#### [`RolesController`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/app/Http/Controllers/security/RolesController.php)
+#### [`RolesController`](app/Http/Controllers/security/RolesController.php)
 - Gestión CRUD de roles (`Role::updateOrCreate`).
 - Panel dual modal para inspeccionar permisos disponibles y permisos asignados (`getPermissions`).
 - Sincronización masiva de permisos mediante `syncPermissions(Request $request, int $id)`.
 - Consulta de usuarios asignados al rol seleccionado (`getUsers`).
 
-#### [`PermissionController`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/app/Http/Controllers/security/PermissionController.php)
+#### [`PermissionController`](app/Http/Controllers/security/PermissionController.php)
 - Mantenimiento del catálogo de permisos granulares Spatie (`permiso_acceder`, `rol_acceder`, `control_crear`, etc.).
+- **`sync()` — botón «Sincronizar permisos»:** compara la base con el catálogo de [`PermissionSyncService`](app/Services/PermissionSyncService.php) (113 permisos), crea los que faltan, los otorga al rol `administrador` y completa descripciones vacías. No borra permisos ni cambia asignaciones. Exige `permiso_crear`.
+- **`whatsapp_enviar`:** se activa o retira por rol (`/admin/roles`) o por usuario (`/admin/users/role/{id}`). Lo heredado de un rol solo se retira en el rol.
+- Al usar un permiso nuevo en el código hay que añadirlo al catálogo; `PermissionSyncTest` lo comprueba.
 
-#### [`SpecialtiesController`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/app/Http/Controllers/security/SpecialtiesController.php)
+#### [`SpecialtiesController`](app/Http/Controllers/security/SpecialtiesController.php)
 - **Mantenimiento y Filtrado Inteligente de Especialidades:**
   - `options()`: Retorna el catálogo de ocupaciones asociadas para los modales de especialidad.
   - `search(Request $request)`: Endpoint especializado para el componente Select2 (`SearchSelect.vue`). Realiza búsqueda parcial por descripción y **aplica una restricción estricta de 5 elementos (`->limit(5)`)** para garantizar tiempos de respuesta ultrarrápidos y evitar sobrecarga en el servidor de base de datos.
@@ -511,56 +551,59 @@ El sistema implementa el trait [`app/Traits/AuditLogTrait.php`](file:///media/ge
 
 ### 4.10 Módulo de Gestión Empresarial y Contenidos CMS
 
-#### [`EnterpriseController`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/app/Http/Controllers/business/EnterpriseController.php)
+#### [`EnterpriseController`](app/Http/Controllers/business/EnterpriseController.php)
 - Administra los datos fiscales e institucionales de la empresa **Medytarq SAC**: Razón Social, RUC (20605677593), Dirección física, teléfonos, correos, coordenadas e iframe de Google Maps.
 - Gestión modular de cuatro recursos gráficos independientes:
   1. `foto-representante`: Fotografía del director médico / representante legal.
   2. `logo`: Logotipo institucional principal (login y cabeceras web).
   3. `mini-logo`: Isotipo optimizado para la barra lateral contraída de AdminLTE.
-  4. `logo-receta`: Logotipo en alta resolución optimizado para el membrete de recetas médicas y reportes PDF.
+  4. `logo-receta`: Logotipo previsto para recetas; las plantillas PDF actuales no lo incluyen.
+- **WhatsApp:** `updateWhatsApp` guarda el número vinculado en Apachiy y `testWhatsApp` envía un mensaje de prueba. Exigen `empresa_actualizar`.
 
-#### [`PostsController`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/app/Http/Controllers/business/PostsController.php)
+#### [`PostsController`](app/Http/Controllers/business/PostsController.php)
 - Administrador de contenidos (CMS) para artículos educativos de salud respiratoria.
 - Soporte para etiquetas temáticas, imágenes de cabecera, tipos de publicación y autor médico.
-- Integración con el servicio `SummaryService` para generación asistida de resúmenes mediante IA.
 
 ---
 
-### 4.11 Módulo Web Público y Portal de Reservas Omnicanal
-- **Controlador:** [`app/Http/Controllers/web/HomePageController.php`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/app/Http/Controllers/web/HomePageController.php)
-- **Vistas:** [`resources/views/homepage/`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/resources/views/homepage)
+### 4.11 Portal Web Público y Pre-registro
+- **Controlador:** [`HomePageController`](app/Http/Controllers/web/HomePageController.php)
+- **Servicios:** [`PublicSiteService`](app/Services/PublicSiteService.php) (contenido y SEO) y [`PreRegistrationService`](app/Services/PreRegistrationService.php)
+- **Frontend:** [`resources/js/modules/site.js`](resources/js/modules/site.js) y [`resources/js/components/site/`](resources/js/components/site)
+- **Configuración:** [`config/site.php`](config/site.php) (horario, redes y días máximos de reserva)
 
-#### Funcionalidades Públicas
-- `index()`: Página de inicio con presentación del centro médico, cartera de servicios respiratorios, equipo médico y últimos artículos del blog.
-- `posts($tags = null)` / `show($url)`: Catálogo de artículos médicos con filtrado por etiquetas temáticas y lectura completa.
-- `aboutus()`: Reseña institucional sobre la misión, visión y trayectoria de Neumotar / Medytarq SAC.
-- `contact()` / `sendContact()`: Formulario de contacto y consultas.
-- `storeMail(ReservationValidate $request)`: Motor de reservas de citas online. Persiste la solicitud en la tabla `reservations` y despacha el correo transaccional `CitaSolicitada` al área de admisión, permitiendo al mismo tiempo iniciar el contacto por WhatsApp Cloud API.
+1. **Vistas:** inicio, artículos, artículo, nosotros y contacto. Cada URL responde HTML y, con el prefijo `/sitio/datos`, el mismo contenido en JSON para navegar sin recargar. `sitemap()` genera `/sitemap.xml`.
+2. **`preRegister(PreRegistrationValidate $request)`** (`POST /reservar-cita`, 6 solicitudes por minuto):
+   - Exige consentimiento, rechaza domingos y admite fechas hasta 90 días.
+   - Guarda la solicitud en `reservations`. Si el documento es nuevo, crea la historia con `pre_registro = true`; una historia existente nunca se modifica desde la web.
+   - Devuelve un enlace `wa.me` con la solicitud escrita. La respuesta es igual exista o no el paciente, para no revelar quién se atiende.
+   - No reserva turno: recepción confirma y agenda la cita.
 
 ---
 
 ### 4.12 Módulo Clínico: Radiología con IA de Apoyo al Diagnóstico (`RadiologyController` y `ml-service/`)
-- **Controlador Laravel:** [`app/Http/Controllers/hcl/RadiologyController.php`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/app/Http/Controllers/hcl/RadiologyController.php)
-- **Configuración y Cola:** [`config/radiology.php`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/config/radiology.php), [`config/queue.php`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/config/queue.php) (conexión dedicada `radiology`), [`config/filesystems.php`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/config/filesystems.php) (disco privado `radiology`)
-- **Middleware:** [`app/Http/Middleware/EnsureRadiologyEnabled.php`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/app/Http/Middleware/EnsureRadiologyEnabled.php)
-- **Job y Servicios:** [`app/Jobs/AnalyzeRadiographJob.php`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/app/Jobs/AnalyzeRadiographJob.php), [`ExamRadiographRegistrar.php`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/app/Services/Radiology/ExamRadiographRegistrar.php), [`GuzzleRadiologyAiClient.php`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/app/Services/Radiology/GuzzleRadiologyAiClient.php), [`MockRadiologyAiClient.php`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/app/Services/Radiology/MockRadiologyAiClient.php)
+- **Controlador Laravel:** [`app/Http/Controllers/hcl/RadiologyController.php`](app/Http/Controllers/hcl/RadiologyController.php)
+- **Configuración y Cola:** [`config/radiology.php`](config/radiology.php), [`config/queue.php`](config/queue.php) (conexión dedicada `radiology`), [`config/filesystems.php`](config/filesystems.php) (disco privado `radiology`)
+- **Middleware:** [`app/Http/Middleware/EnsureRadiologyEnabled.php`](app/Http/Middleware/EnsureRadiologyEnabled.php)
+- **Job y Servicios:** [`app/Jobs/AnalyzeRadiographJob.php`](app/Jobs/AnalyzeRadiographJob.php), [`ExamRadiographRegistrar.php`](app/Services/Radiology/ExamRadiographRegistrar.php), [`GuzzleRadiologyAiClient.php`](app/Services/Radiology/GuzzleRadiologyAiClient.php), [`MockRadiologyAiClient.php`](app/Services/Radiology/MockRadiologyAiClient.php)
 - **Modelos:** `Radiografia`, `RadiografiaAnalisis`, `RadiografiaRevision`, `RadiografiaModelo`, `RadiografiaLoteIngesta`, `RadiografiaDatasetItem`
-- **Microservicio Python:** [`ml-service/`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/ml-service) (`FastAPI`, `onnxruntime` CPU, `Pillow`, `pydicom`)
+- **Microservicio Python:** [`ml-service/`](ml-service) (`FastAPI`, `onnxruntime` CPU, `Pillow`, `pydicom`)
 
 #### Principios de Diseño y Seguridad Clínica
-1. **Apoyo al Diagnóstico (No Diagnóstico Autónomo):** El servicio de IA produce probabilidades multi-etiqueta (`consolidacion`, `nodulo_masa`, `cavitacion`, `derrame_pleural`, `neumo_torax`, `cardiomegalia`, `normal`) junto con un score de calidad; el médico especialista siempre realiza la revisión y validación final (`aprobada`, `rechazada` o `corregida`).
+1. **Apoyo al Diagnóstico (No Diagnóstico Autónomo):** El servicio de IA produce probabilidades multi-etiqueta (`consolidacion`, `nodulo_masa`, `cavitacion`, `derrame_pleural`, `neumotorax`, `cardiomegalia`, `normal`) junto con un score de calidad; el médico especialista siempre realiza la revisión y validación final (`aprobada`, `rechazada` o `corregida`).
 2. **Feature Flag (`RADIOLOGY_AI_ENABLED`):** Cuando es `false`, todas las rutas `/admin/radiology/*` responden `404` vía `EnsureRadiologyEnabled` y `ExamsController@store` omite el módulo sin impacto alguno.
 3. **Desacoplamiento y Tolerancia a Fallos:** El registro del examen nunca depende del servicio de IA. `ExamRadiographRegistrar` registra las imágenes elegibles post-commit y despacha `AnalyzeRadiographJob` (`afterCommit = true`, `tries = 3`, backoff `[30, 120, 300]`, timeout `120s`) en la cola `radiology`.
 4. **Privacidad de Datos Clínicos (Zero External PHI):** El microservicio `ml-service/` escucha únicamente en `127.0.0.1:8500`, exige la cabecera `X-Service-Secret`, no persiste archivos de pacientes ni escribe PHI en logs, verifica la integridad de los pesos `.onnx` mediante SHA-256 (`models/registry.json`) e incluye `Dockerfile` y unidad systemd (`neumo-radiology.service`). Las imágenes y mapas de calor se transmiten desde Laravel mediante streaming autenticado con cabeceras `Cache-Control: private, no-store, no-cache, must-revalidate` y `X-Content-Type-Options: nosniff`.
-5. **Control de Acceso Granular (RBAC):** Seeder [`RadiologyPermissionsSeeder`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/database/seeders/RadiologyPermissionsSeeder.php) con 5 permisos: `radiografias`, `radiografia_ver`, `radiografia_analizar`, `radiografia_validar` y `radiografia_ingesta` (el rol `asistente` queda restringido a `radiografias` y `radiografia_ver`).
+5. **Modelo de desarrollo:** `models/registry.json` trae activo `mock_v0_1`, un marcador que devuelve 0,5 en todas las etiquetas. **No debe usarse clínicamente**; hace falta un modelo validado antes de activar el módulo.
+6. **Control de Acceso Granular (RBAC):** Seeder [`RadiologyPermissionsSeeder`](database/seeders/RadiologyPermissionsSeeder.php) con 5 permisos: `radiografias`, `radiografia_ver`, `radiografia_analizar`, `radiografia_validar` y `radiografia_ingesta` (el rol `asistente` queda restringido a `radiografias` y `radiografia_ver`).
 
 ---
 
 ### 4.13 Módulo de Configuración y Versionado Semántico (`ConfigController`)
-- **Controlador:** [`app/Http/Controllers/security/ConfigController.php`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/app/Http/Controllers/security/ConfigController.php)
-- **Modelo y Servicio:** [`app/Models/AppVersion.php`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/app/Models/AppVersion.php), [`app/Services/SemanticVersioningService.php`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/app/Services/SemanticVersioningService.php)
-- **Validador:** [`app/Http/Requests/StoreVersionValidate.php`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/app/Http/Requests/StoreVersionValidate.php)
-- **Componentes Vue:** [`ConfigIndex.vue`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/resources/js/components/config/ConfigIndex.vue), [`VersionTable.vue`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/resources/js/components/config/VersionTable.vue), [`NewVersionModal.vue`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/resources/js/components/config/NewVersionModal.vue), [`VersionDetailModal.vue`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/resources/js/components/config/VersionDetailModal.vue)
+- **Controlador:** [`app/Http/Controllers/security/ConfigController.php`](app/Http/Controllers/security/ConfigController.php)
+- **Modelo y Servicio:** [`app/Models/AppVersion.php`](app/Models/AppVersion.php), [`app/Services/SemanticVersioningService.php`](app/Services/SemanticVersioningService.php)
+- **Validador:** [`app/Http/Requests/StoreVersionValidate.php`](app/Http/Requests/StoreVersionValidate.php)
+- **Componentes Vue:** [`ConfigIndex.vue`](resources/js/components/config/ConfigIndex.vue), [`VersionTable.vue`](resources/js/components/config/VersionTable.vue), [`NewVersionModal.vue`](resources/js/components/config/NewVersionModal.vue), [`VersionDetailModal.vue`](resources/js/components/config/VersionDetailModal.vue)
 
 #### Funcionalidades y Acciones
 1. `index()`: Panel SPA de administración de versiones en `/admin/config`, hidratado con permisos, versión actual (`AppVersion::latestVersion()`) y último release registrado.
@@ -572,47 +615,48 @@ El sistema implementa el trait [`app/Traits/AuditLogTrait.php`](file:///media/ge
 
 ## 5. Servicios Especializados, Helpers y Validadores
 
-### 5.1 Integración RENIEC (Consulta DNI en Vivo)
-Implementada en `HistoriesController@searchDni`:
-- Conecta vía cliente HTTP de Laravel con el servicio REST de **Decolecta** (`https://api.decolecta.com/v1/reniec/dni?numero={dni}`).
-- Permite obtener de forma sincrónica el nombre y apellidos completos oficiales registrados en el Registro Nacional de Identificación y Estado Civil del Perú, eliminando errores de transcripción en historias clínicas.
+### 5.1 Consulta de DNI y RUC (Apachiy y Decolecta)
+- **Apachiy** ([`ApachiyService::lookup`](app/Services/ApachiyService.php)): DNI (8 dígitos) y RUC (11) desde el formulario de historia. Devuelve nombres, teléfono, correo, dirección y ubigeo, cuando existen. Usa `APACHIY_TOKEN`.
+- **Decolecta** (`HistoriesController@searchDni`): DNI en el registro rápido de citas. Usa `DECOLECTA_TOKEN`.
+- Si el servicio falla, el usuario puede escribir los datos a mano.
 
-### 5.2 Motor de Notificaciones WhatsApp Cloud API
-Implementado en `HomePageController` haciendo uso del paquete `netflie/whatsapp-cloud-api`:
-- Conecta directamente con la API Oficial de Meta / WhatsApp Cloud.
-- Utiliza las credenciales de entorno `WHATSAPP_FROM_PHONE_NUMBER_ID` y `WHATSAPP_ACCESS_TOKEN`.
-- Envía un mensaje estructurado al número de teléfono del paciente con el código de país `51` confirmando la reserva médica solicitada.
+### 5.2 Envío de Documentos por WhatsApp (Apachiy)
+Implementado en el trait [`SendsWhatsAppDocuments`](app/Traits/SendsWhatsAppDocuments.php) y en `ApachiyService`.
+
+1. **Requisitos:** número de la empresa guardado y vinculado en Apachiy, token con permiso de envío (`APACHIY_WHATSAPP_TOKEN` o, en su defecto, `APACHIY_TOKEN`), permiso `whatsapp_enviar` y un especialista con credenciales completas.
+2. **Destino:** el teléfono del paciente, editable. Un celular peruano de 9 dígitos recibe el prefijo 51; los de otros países se escriben con `+`.
+3. **Firma:** según la sección 3.3; la interfaz muestra quién firmará antes de enviar.
+4. **Sin reintentos:** ante un corte la respuesta es `502 unconfirmed`, porque el mensaje pudo haberse entregado; hay que revisar el chat antes de reenviar.
+5. **Límite:** 8 MB por documento.
+6. **Auditoría:** los envíos confirmados y los no confirmados quedan en `audit_logs` con la acción `whatsapp`.
 
 ### 5.3 Servicio de Resumen Automatizado con IA (DeepSeek / Kimi AI)
-Implementado en [`app/Services/SummaryService.php`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/app/Services/SummaryService.php) y apoyado por el helper `generateMocSummary` en [`app/Helpers/SummaryHelper.php`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/app/Helpers/SummaryHelper.php):
-- **Estrategia de Fallback Dual:**
-  1. Realiza una petición POST con timeout de 15 segundos hacia el endpoint de **DeepSeek API** (`DEEPSEEK_API_KEY`).
-  2. Si la consulta falla o supera el tiempo límite, conmuta de forma automática hacia la API de **Kimi AI** (`https://api.kimi.ai/v1/summarize` con `KIMI_API_KEY`).
-  3. Si ambos servicios son inaccesibles, retorna `null` controladamente sin provocar caídas en el sistema.
-- **Propósito:** Generación de resúmenes concisos de artículos médicos, síntesis de antecedentes complejos o notas clínicas extensas.
+[`SummaryService`](app/Services/SummaryService.php) consulta DeepSeek y, si falla, Kimi AI (15 segundos de espera cada uno); si ambos fallan devuelve `null`. **Ningún módulo lo utiliza en la versión 3.4.0.**
 
 ### 5.4 Motor de Renderizado de Recetas PDF (Formatos A4 y A5)
-Implementado en `AppointmentsController@printPrescription`:
+Implementado en `AppointmentsController` y `ExamsController` (`prescriptionPdf`):
 - Utiliza la fachada `Barryvdh\DomPDF\Facade\Pdf`.
 - Ofrece dos plantillas de renderizado:
   - `hcl.appointments.pdf-a4`: Formato A4 tradicional con márgenes amplios (10mm superior/inferior, 15mm laterales) para historias clínicas completas.
   - `hcl.appointments.pdf-a5`: Formato de recetario de bolsillo A5 con márgenes optimizados de 0.5mm, ideal para entrega inmediata de indicaciones farmacológicas en mostrador.
-- Incorpora automáticamente los logotipos de alta resolución de Medytarq SAC y la firma digitalizada del médico especialista con CMP y RNE.
+- La firma y el sello (`hcl.partials.signature-stamp`) se añaden solo al enviar por WhatsApp.
 - Configuración de aislamiento y seguridad:
   - `isHtml5ParserEnabled`: `true`
   - `isRemoteEnabled`: `false` (Previene ataques de Server-Side Request Forgery - SSRF vía inclusión de recursos remotos en plantillas).
   - `chroot`: Restringido al directorio raíz del proyecto mediante `realpath(base_path())`.
 
-### 5.5 Catálogo Exhaustivo de Form Requests (27 Validadores)
+### 5.5 Catálogo Exhaustivo de Form Requests (30 Validadores)
 
 | Form Request | Ubicación | Reglas y Campos Clave Validados |
 | :--- | :--- | :--- |
 | `AppointmentValidate` | `app/Http/Requests/AppointmentValidate.php` | Valida campos clínicos del control: síntomas, diagnósticos CIE-10 y medicamentos prescritos. |
 | `CategoryValidate` | `app/Http/Requests/CategoryValidate.php` | Valida descripción única de categoría farmacológica. |
 | `DiagnosticValidate` | `app/Http/Requests/DiagnosticValidate.php` | Valida descripción y formato del diagnóstico CIE-10. |
+| `DocumentLookupValidate` | `app/Http/Requests/DocumentLookupValidate.php` | Valida el DNI o RUC que se consulta en Apachiy. |
 | `DrugValidate` | `app/Http/Requests/DrugValidate.php` | Valida descripción del fármaco, categoría y presentación asociada. |
 | `EnterpriseValidate` | `app/Http/Requests/EnterpriseValidate.php` | Valida razón social, RUC (11 dígitos), correo, teléfono y archivos gráficos. |
 | `ExamValidate` | `app/Http/Requests/ExamValidate.php` | Valida tipo de examen, signos vitales, parámetros espirométricos y archivos de imagen. |
+| `HistoryDniValidate` | `app/Http/Requests/HistoryDniValidate.php` | Valida el documento al comprobar si ya tiene historia. |
 | `HistoryValidate` | `app/Http/Requests/HistoryValidate.php` | Valida DNI (8 dígitos), nombres, fecha de nacimiento, sexo, ubigeo y antecedentes. |
 | `LoginValidate` | `app/Http/Requests/LoginValidate.php` | Valida formato de correo y presencia de contraseña. |
 | `ModuleValidate` | `app/Http/Requests/ModuleValidate.php` | Valida nombre e icono del módulo. |
@@ -626,13 +670,14 @@ Implementado en `AppointmentsController@printPrescription`:
 | `RadiologyIndexValidate` | `app/Http/Requests/RadiologyIndexValidate.php` | Valida filtros de búsqueda y parámetros de paginación en el panel de radiología. |
 | `ReportValidate` | `app/Http/Requests/ReportValidate.php` | Valida anamnesis, examen físico, conclusiones y diagnósticos de informes clínicos. |
 | `RescheduleValidate` | `app/Http/Requests/RescheduleValidate.php` | Valida fecha de destino futura o actual y formato de hora para reagendamiento de citas. |
-| `ReservationValidate` | `app/Http/Requests/ReservationValidate.php` | Valida nombre, teléfono, correo y fecha de reserva desde la web pública. |
+| `PreRegistrationValidate` | `app/Http/Requests/PreRegistrationValidate.php` | Valida la solicitud de cita web: documento, nombres, celular, fecha, consentimiento y campo trampa contra bots. |
 | `ResetPasswordValidate`| `app/Http/Requests/ResetPasswordValidate.php` | Valida longitud mínima (6 caracteres) y confirmación de nueva contraseña. |
 | `RiskValidate` | `app/Http/Requests/RiskValidate.php` | Valida motivo quirúrgico, examen físico, riesgo neumológico y sugerencias perioperatorias. |
 | `RoleValidate` | `app/Http/Requests/RoleValidate.php` | Valida nombre único de rol institucional en Spatie Permission. |
 | `SpecialtyValidate` | `app/Http/Requests/SpecialtyValidate.php` | Valida denominación de la especialidad médica. |
 | `StoreVersionValidate` | `app/Http/Requests/StoreVersionValidate.php` | Valida versión SemVer, tipo (`MAJOR`/`MINOR`/`PATCH`), resumen y notas de lanzamiento. |
 | `SubmoduleValidate` | `app/Http/Requests/SubmoduleValidate.php` | Valida nombre, ruta y módulo padre de submódulos. |
+| `WhatsAppNumberValidate` | `app/Http/Requests/WhatsAppNumberValidate.php` | Valida el número de WhatsApp y el formato (`a4`/`a5`). |
 | `UserValidate` | `app/Http/Requests/UserValidate.php` | Valida nombre de usuario, correo único, contraseña, rol y especialidad. |
 
 ### 5.6 Catálogo de Recursos API (Eloquent Resources)
@@ -651,53 +696,53 @@ Implementado en `AppointmentsController@printPrescription`:
 
 ## 6. Diccionario de Datos y Modelos Eloquent (43 Entidades)
 
-El sistema opera con **43 modelos Eloquent activos** en [`app/Models/`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/app/Models):
+El sistema opera con **43 modelos Eloquent activos** en [`app/Models/`](app/Models):
 
 | # | Modelo | Tabla | Clave Primaria | Rasgos (Traits) | Relaciones Principales | Descripción Funcional |
 | :-: | :--- | :--- | :--- | :--- | :--- | :--- |
 | 1 | `Appointment` | `controles` | `id` | SoftDeletes, AuditLogTrait | `belongsTo(History)`, `hasMany(DiagnosticAppointment)`, `hasMany(MedicationAppointment)` | Consultas y controles médicos clínicos, anamnesis y prescripción. |
-| 2 | `AppointmentStatus` | `estado_cita` | `id` | — | `hasMany(Cita)` | Catálogo de estados de citas (`Pendiente`, `Atendido`, `Cancelado`, `En Espera`, `Reagendado`). |
-| 3 | `AuditLog` | `audit_logs` | `id` | — | `belongsTo(User)` | Bitácora de accesos y modificaciones con JSON diff (`old_data`, `new_data`). |
+| 2 | `AppointmentStatus` | `estado_cita` | `id` | — | — | Catálogo de estados de citas (`Pendiente`, `Atendido`, `Cancelado`, `En Espera`, `Reagendado`). |
+| 3 | `AuditLog` | `audit_logs` | `id` | — | `belongsTo(User)` | Bitácora de accesos, cambios y envíos por WhatsApp. |
 | 4 | `BloodGroups` | `grupo_sanguineo` | `id` | — | `hasMany(History)` | Grupos sanguíneos y factores Rh (A+, O+, B-, etc.). |
-| 5 | `Category` | `droga_categoria` | `id` | SoftDeletes | `hasMany(Drug)` | Familias y categorías farmacológicas de medicamentos. |
+| 5 | `Category` | `droga_categoria` | `id` | SoftDeletes, AuditLogTrait | `hasMany(Drug)` | Familias y categorías farmacológicas de medicamentos. |
 | 6 | `Cita` | `citas` | `id` | SoftDeletes, AuditLogTrait | `belongsTo(History)`, `belongsTo(AppointmentStatus)`, `belongsTo(TipoAtencion)` | Turnos del día, cola de atención FIFO, fecha, hora, estado y tipo de atención. |
 | 7 | `DegreesInstruction` | `grado_instruccion` | `id` | — | `hasMany(History)` | Nivel educativo alcanzado por el paciente. |
-| 8 | `Diagnostic` | `diagnosticos` | `id` | SoftDeletes | `hasMany(DiagnosticAppointment)`, `hasMany(DiagnosticExam)` | Catálogo de patologías según la codificación internacional CIE-10. |
-| 9 | `DiagnosticAppointment`| `control_diagnostico`| `id` | SoftDeletes | `belongsTo(Appointment)`, `belongsTo(Diagnostic)` | Diagnósticos CIE-10 asignados en una consulta médica de control. |
-| 10 | `DiagnosticExam` | `examen_diagnostico`| `id` | SoftDeletes | `belongsTo(Exam)`, `belongsTo(Diagnostic)` | Diagnóstico específico identificado durante un examen auxiliar. |
-| 11 | `DiagnosticReport` | `informe_diagnostico`| `id`| SoftDeletes | `belongsTo(Report)`, `belongsTo(Diagnostic)` | Diagnósticos vinculados a un informe médico formal. |
+| 8 | `Diagnostic` | `diagnosticos` | `id` | SoftDeletes, AuditLogTrait | `hasMany(DiagnosticAppointment)`, `hasMany(DiagnosticExam)`, `hasMany(DiagnosticReport)` | Catálogo de patologías según la codificación internacional CIE-10. |
+| 9 | `DiagnosticAppointment` | `control_diagnostico` | `id` | SoftDeletes, AuditLogTrait | `belongsTo(Appointment)`, `belongsTo(Diagnostic)`, `belongsTo(History)` | Diagnósticos CIE-10 asignados en una consulta médica de control. |
+| 10 | `DiagnosticExam` | `examen_diagnostico` | `id` | SoftDeletes, AuditLogTrait | `belongsTo(Exam)`, `belongsTo(Diagnostic)`, `belongsTo(History)` | Diagnóstico específico identificado durante un examen auxiliar. |
+| 11 | `DiagnosticReport` | `informe_diagnostico` | `id` | SoftDeletes, AuditLogTrait | `belongsTo(Diagnostic)`, `belongsTo(History)`, `belongsTo(Report)` | Diagnósticos vinculados a un informe médico formal. |
 | 12 | `DocumentType` | `tipo_documento` | `id` | — | `hasMany(History)` | Documentos de identidad oficiales (DNI, Carné de Extranjería, Pasaporte). |
-| 13 | `Drug` | `drogas` | `id` | SoftDeletes | `belongsTo(Category)`, `belongsTo(Presentation)` | Vademécum de fármacos disponibles para prescripción médica. |
-| 14 | `Enterprise` | `empresa` | `id` | — | — | Datos fiscales e institucionales de Medytarq SAC y 4 activos multimedia. |
-| 15 | `Exam` | `examenes` | `id` | SoftDeletes, AuditLogTrait | `belongsTo(History)`, `belongsTo(ExamType)`, `hasMany(Imagen)` | Pruebas diagnósticas, espirometrías, signos vitales y fluidos pleurales. |
+| 13 | `Drug` | `drogas` | `id` | SoftDeletes, AuditLogTrait | `belongsTo(Category)`, `belongsTo(Presentation)`, `hasMany(DiagnosticAppointment)`, `hasMany(DiagnosticExam)` | Vademécum de fármacos disponibles para prescripción médica. |
+| 14 | `Enterprise` | `empresa` | `id` | AuditLogTrait | — | Datos fiscales e institucionales de Medytarq SAC y 4 activos multimedia. |
+| 15 | `Exam` | `examenes` | `id` | SoftDeletes, AuditLogTrait | `belongsTo(History)`, `belongsTo(Exam)`, `belongsTo(ExamType)`, `hasMany(DiagnosticExam)`, `hasMany(MedicationExam)`, `hasMany(Imagen)` | Pruebas diagnósticas, espirometrías, signos vitales y fluidos pleurales. |
 | 16 | `ExamType` | `tipo_examen` | `id` | — | `hasMany(Exam)` | Clasificación de exámenes auxiliares (Espirometría, TAC, Radiografía, etc.). |
-| 17 | `History` | `historias` | `id` | HasFactory, SoftDeletes, AuditLogTrait | `hasMany(Appointment)`, `hasMany(Cita)`, `hasMany(Exam)`, `hasMany(Report)`, `hasMany(Risk)`, `belongsTo(TipoAtencion)` | Expediente clínico neumológico central, factores de riesgo, IPA y filiación. |
-| 18 | `Imagen` | `imagenes` | `id` | SoftDeletes | `belongsTo(Exam)`, `belongsTo(History)` | Archivos gráficos de exámenes (radiografías, curvas espirométricas, TAC). |
+| 17 | `History` | `historias` | `id` | SoftDeletes, AuditLogTrait | `belongsTo(DocumentType)`, `hasMany(Appointment)`, `hasMany(Cita)`, `hasMany(Reservation)`, `hasMany(Exam)`, `hasMany(Report)`, `hasMany(Risk)`, `hasOne(History)`, `hasMany(DiagnosticAppointment)`, `hasMany(DiagnosticExam)`, `hasMany(MedicationExam)`, `hasMany(MedicationAppointment)`, `hasMany(Imagen)`, `belongsTo(UbigeoDistrict)`, `belongsTo(Occupation)`, `belongsTo(Sex)`, `belongsTo(MaritalStatus)`, `belongsTo(DegreesInstruction)`, `belongsTo(BloodGroups)`, `belongsTo(Smoking)`, `belongsTo(TipoAtencion)` | Expediente clínico neumológico central, factores de riesgo, IPA y filiación. |
+| 18 | `Imagen` | `imagenes` | `id` | SoftDeletes, AuditLogTrait | `belongsTo(Exam)`, `hasMany(History)` | Archivos gráficos de exámenes (radiografías, curvas espirométricas, TAC). |
 | 19 | `MaritalStatus` | `estado_civil` | `id` | — | `hasMany(History)` | Estado civil del paciente. |
-| 20 | `MedicationAppointment`| `control_medicacion`| `id` | SoftDeletes | `belongsTo(Appointment)`, `belongsTo(Drug)` | Medicamentos y posología prescritos en una consulta médica de control. |
-| 21 | `MedicationExam` | `examen_medicacion` | `id` | SoftDeletes | `belongsTo(Exam)`, `belongsTo(Drug)` | Fármacos administrados durante o después de un examen auxiliar. |
-| 22 | `Occupation` | `ocupaciones` | `id` | SoftDeletes | `hasMany(History)` | Oficios y profesiones según la clasificación CIUO. |
+| 20 | `MedicationAppointment` | `control_medicacion` | `id` | SoftDeletes, AuditLogTrait | `belongsTo(History)`, `belongsTo(Appointment)`, `belongsTo(Drug)` | Medicamentos y posología prescritos en una consulta médica de control. |
+| 21 | `MedicationExam` | `examen_medicacion` | `id` | SoftDeletes, AuditLogTrait | `belongsTo(History)`, `belongsTo(Exam)`, `belongsTo(Drug)` | Fármacos administrados durante o después de un examen auxiliar. |
+| 22 | `Occupation` | `ocupaciones` | `id` | SoftDeletes, AuditLogTrait | `hasMany(History)` | Oficios y profesiones según la clasificación CIUO. |
 | 23 | `Post` | `post` | `id` | SoftDeletes | `belongsTo(User)`, `belongsTo(PostType)` | Artículos médicos y de salud pública publicados en el blog. |
 | 24 | `PostType` | `post_type` | `id` | — | `hasMany(Post)` | Categorías temáticas de publicaciones informativas. |
-| 25 | `Presentation` | `droga_presentacion`| `id` | SoftDeletes | `hasMany(Drug)` | Formas farmacéuticas (Inhalador MDI, Polvo seco DPI, Tabletas, Jarabes). |
-| 26 | `Profile` | `perfiles` | `id` | — | `belongsTo(User)` | Perfiles complementarios de usuario en el sistema. |
+| 25 | `Presentation` | `droga_presentacion` | `id` | SoftDeletes, AuditLogTrait | `hasMany(Drug)` | Formas farmacéuticas (Inhalador MDI, Polvo seco DPI, Tabletas, Jarabes). |
+| 26 | `Profile` | `perfiles` (sin tabla) | `id` | SoftDeletes, AuditLogTrait | `hasMany(User)` | Perfiles complementarios de usuario en el sistema. |
 | 27 | `Report` | `historia_informe` | `id` | SoftDeletes, AuditLogTrait | `belongsTo(History)`, `hasMany(DiagnosticReport)` | Informes médicos oficiales de neumología. |
-| 28 | `Reservation` | `reservations` | `id` | — | — | Solicitudes de reserva de citas registradas desde el portal público. |
+| 28 | `Reservation` | `reservations` | `id` | — | `belongsTo(History)` | Solicitudes de cita del portal público, vinculadas a la historia (`id_historia`). |
 | 29 | `Risk` | `historia_riesgo` | `id` | SoftDeletes, AuditLogTrait | `belongsTo(History)` | Evaluaciones de riesgo quirúrgico pulmonar y cardiovascular. |
 | 30 | `Sex` | `sexo` | `id` | — | `hasMany(History)` | Sexo biológico del paciente (`Masculino`, `Femenino`). |
 | 31 | `Smoking` | `tabaquismo` | `id` | — | `hasMany(History)` | Categorías de consumo de tabaco (`No fumador`, `Exfumador`, `Fumador`). |
-| 32 | `Specialty` | `especialidades` | `id` | SoftDeletes | `hasMany(User)` | Especialidades médicas de los profesionales (`Neumología`, etc.). |
+| 32 | `Specialty` | `especialidades` | `id` | SoftDeletes, AuditLogTrait | `belongsTo(Occupation)`, `hasMany(User)` | Especialidades médicas de los profesionales (`Neumología`, etc.). |
 | 33 | `TipoAtencion` | `tipos_atencion` | `id` | — | `hasMany(Cita)`, `hasMany(History)` | Catálogo de tipos de atención (`1: Nuevo`, `2: Control`, `3: Continuador`). |
-| 34 | `UbigeoDistrict` | `ubigeo_distrito` | `id` | — | `hasMany(History)` | Distritos de la división político-administrativa del Perú (6 dígitos). |
-| 35 | `User` | `users` | `id` | HasApiTokens, HasRoles, SoftDeletes, AuditLogTrait | `hasOne(Specialty)`, `hasOne(UserLastLogin)` | Cuentas de acceso, credenciales CMP/RNE y firma digitalizada. |
-| 36 | `UserLastLogin` | `user_last_login` | `id` | — | `belongsTo(User)` | Registro de auditoría con la última fecha de login e IP por usuario. |
-| 37 | `AppVersion` | `app_versions` | `id` | — | `belongsTo(User, 'created_by')` | Control de versiones SemVer (`MAJOR`, `MINOR`, `PATCH`) con métricas de cambios y commit hash. |
-| 38 | `Radiografia` | `radiografias` | `id` | HasFactory, SoftDeletes, AuditLogTrait | `belongsTo(Exam)`, `belongsTo(Imagen)`, `belongsTo(History)`, `hasOne(RadiografiaAnalisis)` | Registro de estudio radiológico vinculado al examen, disco, hash SHA-256 y estado IA. |
-| 39 | `RadiografiaAnalisis` | `radiografia_analisis` | `id` | HasFactory, SoftDeletes, AuditLogTrait | `belongsTo(Radiografia)`, `belongsTo(RadiografiaModelo)`, `belongsTo(User, 'validador_id')`, `hasMany(RadiografiaRevision)` | Hallazgos multi-etiqueta, score de calidad, confianza y estado de validación médica. |
-| 40 | `RadiografiaRevision` | `radiografia_revisiones` | `id` | HasFactory, SoftDeletes, AuditLogTrait | `belongsTo(RadiografiaAnalisis)`, `belongsTo(User)`, `belongsTo(Diagnostic)` | Bitácora de validaciones, correcciones o reenvíos hechos por el especialista. |
-| 41 | `RadiografiaModelo` | `radiografia_modelos` | `id` | HasFactory | `hasMany(RadiografiaAnalisis)` | Catálogo de versiones de modelos ONNX y su arquitectura/estado activo. |
-| 42 | `RadiografiaLoteIngesta` | `radiografia_lotes_ingesta` | `id` | HasFactory, SoftDeletes, AuditLogTrait | `belongsTo(User)`, `hasMany(Radiografia)` | Lotes de ingesta radiológica para carga y trazabilidad estructurada. |
-| 43 | `RadiografiaDatasetItem` | `radiografia_dataset_items` | `id` | HasFactory, SoftDeletes, AuditLogTrait | `belongsTo(Radiografia)`, `belongsTo(RadiografiaAnalisis)` | Casos etiquetados por especialistas para curación de dataset de reentrenamiento. |
+| 34 | `UbigeoDistrict` | `ubigeo_districto` (sin tabla) | `id` | — | — | Distritos de la división político-administrativa del Perú (6 dígitos). |
+| 35 | `User` | `users` | `id` | HasApiTokens, HasRoles, SoftDeletes, AuditLogTrait | `hasOne(Profile)`, `hasOne(UserLastLogin)`, `hasOne(Specialty)` | Cuentas de acceso, credenciales CMP/RNE y firma digitalizada. |
+| 36 | `UserLastLogin` | `user_last_login` | `id` | AuditLogTrait | `belongsTo(User)` | Registro de auditoría con la última fecha de login e IP por usuario. |
+| 37 | `AppVersion` | `app_versions` | `id` | — | `belongsTo(User)` | Control de versiones SemVer (`MAJOR`, `MINOR`, `PATCH`) con métricas de cambios y commit hash. |
+| 38 | `Radiografia` | `radiografias` | `id` | SoftDeletes, AuditLogTrait | `belongsTo(Exam)`, `belongsTo(Imagen)`, `belongsTo(History)`, `belongsTo(RadiografiaLoteIngesta)`, `hasOne(RadiografiaAnalisis)`, `hasMany(RadiografiaDatasetItem)` | Registro de estudio radiológico vinculado al examen, disco, hash SHA-256 y estado IA. |
+| 39 | `RadiografiaAnalisis` | `radiografia_analisis` | `id` | SoftDeletes, AuditLogTrait | `belongsTo(Radiografia)`, `belongsTo(RadiografiaModelo)`, `belongsTo(User)`, `hasMany(RadiografiaRevision)`, `hasMany(RadiografiaDatasetItem)` | Hallazgos multi-etiqueta, score de calidad, confianza y estado de validación médica. |
+| 40 | `RadiografiaRevision` | `radiografia_revisiones` | `id` | SoftDeletes, AuditLogTrait | `belongsTo(RadiografiaAnalisis)`, `belongsTo(User)`, `belongsTo(Diagnostic)` | Bitácora de validaciones, correcciones o reenvíos hechos por el especialista. |
+| 41 | `RadiografiaModelo` | `radiografia_modelos` | `id` | AuditLogTrait | `hasMany(RadiografiaAnalisis)` | Catálogo de versiones de modelos ONNX y su arquitectura/estado activo. |
+| 42 | `RadiografiaLoteIngesta` | `radiografia_lotes_ingesta` | `id` | SoftDeletes, AuditLogTrait | `belongsTo(User)`, `hasMany(Radiografia)` | Lotes de ingesta radiológica para carga y trazabilidad estructurada. |
+| 43 | `RadiografiaDatasetItem` | `radiografia_dataset_items` | `id` | SoftDeletes, AuditLogTrait | `belongsTo(Radiografia)`, `belongsTo(RadiografiaAnalisis)` | Casos etiquetados por especialistas para curación de dataset de reentrenamiento. |
 
 ---
 
@@ -709,13 +754,13 @@ Para optimizar el rendimiento y evitar sobrecarga de consultas en tablas de gran
 
 | Procedimiento Almacenado | Parámetros de Entrada | Conjunto de Datos Retornado | Uso en el Sistema |
 | :--- | :--- | :--- | :--- |
-| `PA_getAppointmentsByDni` | `IN p_dni VARCHAR(20)` | Citas médicas vinculadas al DNI, fechas, estados e identificadores. | Consultas rápidas por DNI en mostrador. |
+| `PA_getAppointmentsByHC` | `IN p_dni VARCHAR(20)` | Citas médicas vinculadas al DNI, fechas, estados e identificadores. | Consultas rápidas por DNI en mostrador. |
 | `PA_getAppointmentsByMedicalHistory` | `IN p_id_historia INT` | Listado histórico de citas ordenadas por fecha de atención. | `AppointmentsController@listAppointments` |
 | `PA_getDiagnosticByAppointment` | `IN p_id_control INT` | Diagnósticos CIE-10 (código y descripción) asignados a una cita. | Vista de detalle de receta y controles. |
 | `PA_getDiagnosticByExam` | `IN p_id_examen INT` | Diagnósticos asociados a un examen auxiliar o espirometría. | `ExamsController@viewDetail` |
 | `PA_getDiagnosticByReport` | `IN p_id_informe INT` | Diagnósticos vinculados a un informe médico formal. | `ReportsController@viewReportDetail` |
-| `PA_getExamsByDni` | `IN p_dni VARCHAR(20)` | Exámenes realizados a un paciente buscando por su DNI. | Búsqueda pericial en recepción. |
-| `PA_getExamsByMedicalHistory` | `IN p_id_historia INT` | Relación cronológica de exámenes auxiliares del paciente. | `ExamsController@listExams` |
+| `PA_getExamsByDNI` | `IN p_dni VARCHAR(20)` | Exámenes realizados a un paciente buscando por su DNI. | Búsqueda pericial en recepción. |
+| `PA_getExamsbyMedicalHistory` | `IN p_id_historia INT` | Relación cronológica de exámenes auxiliares del paciente. | `ExamsController@listExams` |
 | `PA_getImgByExam` | `IN p_id_examen INT` | Rutas de archivos y metadatos de imágenes vinculadas a un examen. | Visor de imágenes radiológicas. |
 | `PA_getMedicalHistoryByAppointment` | `IN p_id_control INT` | Datos del paciente (nombres, edad, DNI) a partir de la cita. | Membrete de impresión de receta médica. |
 | `PA_getMedicalHistoryByExam` | `IN p_id_examen INT` | Datos del paciente a partir del identificador de examen. | Impresión de resultados de examen. |
@@ -723,15 +768,15 @@ Para optimizar el rendimiento y evitar sobrecarga de consultas en tablas de gran
 | `PA_getMedicalHistoryByRisk` | `IN p_id_riesgo INT` | Datos del paciente a partir del identificador de riesgo quirúrgico. | Impresión de informe de riesgo en PDF. |
 | `PA_getMedicationByAppointment` | `IN p_id_control INT` | Fármacos, presentaciones, dosis y posología de la cita médica. | Detalle de prescripción en receta médica. |
 | `PA_getMedicationByExam` | `IN p_id_examen INT` | Medicación administrada durante o después de la prueba diagnóstica.| Detalle de examen auxiliar. |
-| `PA_getReportsByDni` | `IN p_dni VARCHAR(20)` | Informes clínicos emitidos a un paciente buscando por su DNI. | Búsqueda rápida de informes emitidos. |
+| `PA_getReportsByDNI` | `IN p_dni VARCHAR(20)` | Informes clínicos emitidos a un paciente buscando por su DNI. | Búsqueda rápida de informes emitidos. |
 | `PA_getReportsByMedicalHistory` | `IN p_id_historia INT` | Historial de informes médicos ordenados descendentemente. | `ReportsController@listReports` |
-| `PA_getRisksByDni` | `IN p_dni VARCHAR(20)` | Evaluaciones de riesgo quirúrgico vinculadas a un DNI. | Auditoría médica preoperatoria. |
+| `PA_getRisksByDNI` | `IN p_dni VARCHAR(20)` | Evaluaciones de riesgo quirúrgico vinculadas a un DNI. | Auditoría médica preoperatoria. |
 | `PA_getRisksByMedicalHistory` | `IN p_id_historia INT` | Evaluaciones de riesgo vinculadas a la historia clínica. | `RisksController@listRisks` |
 
 ### 7.2 Vistas de Base de Datos Optimizadas (7 Vistas)
 Definidas en la migración `2026_09_03_090013_create_report_views.php`:
 1. `view_active_drugs`: Realiza un `JOIN` entre `drogas`, `droga_categoria` y `droga_presentacion` filtrando registros activos (`deleted_at IS NULL`). Alimenta los listados de vademécum en `DrugsController`.
-2. `view_active_histories`: Proyecta los pacientes activos con su fecha de admisión, DNI, nombres en mayúsculas, cálculo matemático exacto de edad actual en base a la fecha de nacimiento y descripción de sexo. Alimenta el grid de `HistoriesController`.
+2. `view_active_histories`: Proyecta los pacientes activos con su fecha de admisión, DNI, nombres en mayúsculas, cálculo matemático exacto de edad actual en base a la fecha de nacimiento y descripción de sexo y marca de pre-registro. Alimenta el grid de `HistoriesController`.
 3. `view_active_users`: Consolida los usuarios activos con su último inicio de sesión obtenido mediante subconsulta sobre `user_last_login`.
 4. `view_user_roles_last_login`: Une la tabla de usuarios con `model_has_roles`, la tabla `roles` y la subconsulta de último login. Alimenta el listado de usuarios de `UsersController@list`.
 5. `vista_estado_civil`: Conteo agrupado y descendente de pacientes clasificados por su estado civil para el dashboard analítico.
@@ -740,196 +785,230 @@ Definidas en la migración `2026_09_03_090013_create_report_views.php`:
 
 ---
 
-## 8. Matriz Integral de Rutas del Sistema (100+ Rutas)
+## 8. Matriz Integral de Rutas del Sistema
 
-A continuación se documentan las rutas activas registradas en [`routes/web.php`](file:///media/gercova/DATA1/PROYECTOS%20WEB/neumo-lav/routes/web.php):
+218 rutas de [`routes/web.php`](routes/web.php) y [`routes/api.php`](routes/api.php), obtenidas con `php artisan route:list --except-vendor`. La última columna reúne los permisos de la ruta y del controlador: con ` + ` se exigen **todos**; con `|` basta **uno**.
 
-| Método HTTP | Patrón de URI | Nombre de Ruta | Controlador y Acción | Middleware Requerido | Permiso / Rol Exigido |
+| Método | URI | Nombre | Controlador y acción | Middleware | Acceso exigido |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | `GET` | `/` | — | `HomePageController@index` | `web` | Público |
+| `DELETE` | `/admin/ap-dx/delete/{dx}` | — | `AppointmentsController@destroyDiagnosticAppointment` | `web`, `auth`, `prevent.back` | `controles` + `control_borrar` |
+| `DELETE` | `/admin/ap-mx/delete/{mx}` | — | `AppointmentsController@destroyMedicationAppointment` | `web`, `auth`, `prevent.back` | `controles` + `control_borrar` |
+| `GET` | `/admin/appointments/add/{hc}` | `hcl.appointments.add` | `AppointmentsController@add` | `web`, `auth`, `prevent.back` | `controles` + `control_crear` |
+| `DELETE` | `/admin/appointments/delete/{ap}` | — | `AppointmentsController@destroy` | `web`, `auth`, `prevent.back` | `controles` + `control_borrar` |
+| `GET` | `/admin/appointments/edit/{ap}` | `hcl.appointments.edit` | `AppointmentsController@edit` | `web`, `auth`, `prevent.back` | `controles` + `control_actualizar` |
+| `GET` | `/admin/appointments/home` | `hcl.appointments.home` | `AppointmentsController@index` | `web`, `auth`, `prevent.back` | `controles` + `control_acceder` |
+| `POST` | `/admin/appointments/list-histories` | — | `AppointmentsController@listHistories` | `web`, `auth`, `prevent.back` | `controles` + `control_acceder` |
+| `GET` | `/admin/appointments/list/{hc}` | — | `AppointmentsController@listAppointments` | `web`, `auth`, `prevent.back` | `controles` + `control_ver` |
+| `GET` | `/admin/appointments/listAppointments/{id}` | — | `AppointmentsController@listAppointmentsByHC` | `web`, `auth`, `prevent.back` | `controles` |
+| `GET` | `/admin/appointments/listDiagnostic/{ap}` | — | `AppointmentsController@listOfDiagnosticsByApp` | `web`, `auth`, `prevent.back` | `controles` |
+| `GET` | `/admin/appointments/listMedication/{ap}` | — | `AppointmentsController@listOfMedicationByApp` | `web`, `auth`, `prevent.back` | `controles` |
+| `GET` | `/admin/appointments/print/{ap}/{format}` | `hcl.appointments.print` | `AppointmentsController@printPrescription` | `web`, `auth`, `prevent.back` | `controles` |
+| `GET` | `/admin/appointments/see/{hc}` | `hcl.appointments.see` | `AppointmentsController@see` | `web`, `auth`, `prevent.back` | `controles` |
+| `POST` | `/admin/appointments/store` | — | `AppointmentsController@store` | `web`, `auth`, `prevent.back` | `controles` + `control_crear` + `control_actualizar` |
+| `POST` | `/admin/appointments/view-table` | — | `AppointmentsController@viewTable` | `web`, `auth`, `prevent.back` | `controles` |
+| `GET` | `/admin/appointments/viewDetail/{ap}` | — | `AppointmentsController@viewDetail` | `web`, `auth`, `prevent.back` | `controles` + `control_ver` |
+| `POST` | `/admin/appointments/whatsapp/{ap}` | `hcl.appointments.whatsapp` | `AppointmentsController@sendWhatsApp` | `web`, `auth`, `prevent.back` | `controles` + `control_ver\|control_crear\|control_actualizar` + `whatsapp_enviar` |
+| `GET` | `/admin/categories` | `maintenance.categories` | `CategoriesController@index` | `web`, `auth`, `prevent.back` | `categorias` + `categoria_acceder` |
+| `DELETE` | `/admin/categories/delete/{cat}` | — | `CategoriesController@destroy` | `web`, `auth`, `prevent.back` | `categorias` + `categoria_borrar` |
+| `GET/POST` | `/admin/categories/list` | — | `CategoriesController@list` | `web`, `auth`, `prevent.back` | `categorias` + `categoria_ver` |
+| `POST` | `/admin/categories/store` | — | `CategoriesController@store` | `web`, `auth`, `prevent.back` | `categorias` + `categoria_crear\|categoria_actualizar` |
+| `GET` | `/admin/categories/{cat}` | — | `CategoriesController@show` | `web`, `auth`, `prevent.back` | `categorias` + `categoria_ver` |
+| `DELETE` | `/admin/categories/{cat}` | — | `CategoriesController@destroy` | `web`, `auth`, `prevent.back` | `categorias` + `categoria_borrar` |
+| `GET` | `/admin/checkStatusPatient/{id}` | — | `HistoriesController@checkStatusPatient` | `web`, `auth`, `prevent.back` | Autenticado |
+| `GET` | `/admin/citas` | `citas.index` | `CitasController@index` | `web`, `auth`, `prevent.back` | Autenticado |
+| `GET` | `/admin/citas/list` | `citas.list` | `CitasController@list` | `web`, `auth`, `prevent.back` | Autenticado |
+| `POST` | `/admin/citas/quick-patient` | `citas.quickPatient` | `CitasController@quickPatient` | `web`, `auth`, `prevent.back` | Autenticado |
+| `GET` | `/admin/citas/search-patients` | `citas.searchPatients` | `CitasController@searchPatients` | `web`, `auth`, `prevent.back` | Autenticado |
+| `GET` | `/admin/citas/stats` | `citas.stats` | `CitasController@stats` | `web`, `auth`, `prevent.back` | Autenticado |
+| `POST` | `/admin/citas/store` | `citas.store` | `CitasController@store` | `web`, `auth`, `prevent.back` | Autenticado |
+| `DELETE` | `/admin/citas/{id}` | `citas.destroy` | `CitasController@destroy` | `web`, `auth`, `prevent.back` | Autenticado |
+| `POST` | `/admin/citas/{id}/reschedule` | `citas.reschedule` | `CitasController@reschedule` | `web`, `auth`, `prevent.back` | Autenticado |
+| `POST` | `/admin/citas/{id}/status` | `citas.updateStatus` | `CitasController@updateStatus` | `web`, `auth`, `prevent.back` | Autenticado |
+| `POST` | `/admin/citas/{id}/tipo-atencion` | `citas.updateTipoAtencion` | `CitasController@updateTipoAtencion` | `web`, `auth`, `prevent.back` | Autenticado |
+| `GET` | `/admin/config` | `security.config` | `ConfigController@index` | `web`, `auth`, `prevent.back` | rol `administrador` + `seguridad` + `configuracion` + `configuracion_acceder` |
+| `GET` | `/admin/config/detect` | `security.config.detect` | `ConfigController@detect` | `web`, `auth`, `prevent.back` | rol `administrador` + `seguridad` + `configuracion` + `configuracion_ver` |
+| `POST` | `/admin/config/generate` | `security.config.generate` | `ConfigController@generate` | `web`, `auth`, `prevent.back` | rol `administrador` + `seguridad` + `configuracion` + `configuracion_crear` |
+| `GET/POST` | `/admin/config/list` | `security.config.list` | `ConfigController@list` | `web`, `auth`, `prevent.back` | rol `administrador` + `seguridad` + `configuracion` + `configuracion_ver` |
+| `GET` | `/admin/config/{id}` | `security.config.show` | `ConfigController@show` | `web`, `auth`, `prevent.back` | rol `administrador` + `seguridad` + `configuracion` + `configuracion_ver` |
+| `DELETE` | `/admin/config/{id}` | `security.config.destroy` | `ConfigController@destroy` | `web`, `auth`, `prevent.back` | rol `administrador` + `seguridad` + `configuracion` + `configuracion_borrar` |
+| `GET` | `/admin/dashboard` | `dashboard` | `StatisticsController@index` | `web`, `auth`, `prevent.back` | `reportes` + `dashboard` |
+| `GET` | `/admin/dashboard/diagnosticsByExam` | — | `StatisticsController@getDiagnosticsByExam` | `web`, `auth`, `prevent.back` | `reportes` |
+| `GET` | `/admin/dashboard/drugsByExam` | — | `StatisticsController@getDrugsByExam` | `web`, `auth`, `prevent.back` | `reportes` |
+| `GET` | `/admin/dashboard/hcByMonth` | — | `StatisticsController@HCByMonth` | `web`, `auth`, `prevent.back` | `reportes` |
+| `GET` | `/admin/dashboard/hcCount` | — | `StatisticsController@getCountRows` | `web`, `auth`, `prevent.back` | `reportes` |
+| `GET` | `/admin/dashboard/histories/{year}` | — | `StatisticsController@getAnnualData` | `web`, `auth`, `prevent.back` | `reportes` |
+| `GET` | `/admin/dashboard/historiesByBloodingGroup` | — | `StatisticsController@getHistoriesByBloodingGroup` | `web`, `auth`, `prevent.back` | `reportes` |
+| `GET` | `/admin/dashboard/historiesByDegreeIntruction` | — | `StatisticsController@getHistoriesByDegreeIntruction` | `web`, `auth`, `prevent.back` | `reportes` |
+| `GET` | `/admin/dashboard/historiesByMaritalStatus` | — | `StatisticsController@getHistoriesByMaritalStatus` | `web`, `auth`, `prevent.back` | `reportes` |
+| `GET` | `/admin/dashboard/historiesBySex` | — | `StatisticsController@getHistoriesBySex` | `web`, `auth`, `prevent.back` | `reportes` |
+| `GET` | `/admin/dashboard/historiesBySmoking` | — | `StatisticsController@getHistoriesBySmoking` | `web`, `auth`, `prevent.back` | `reportes` |
+| `GET` | `/admin/dashboard/monthlyDetail/{year}/{month}` | — | `StatisticsController@getMonthlyDetail` | `web`, `auth`, `prevent.back` | `reportes` |
+| `GET` | `/admin/diagnostics` | `maintenance.diagnostics` | `DiagnosticsController@index` | `web`, `auth`, `prevent.back` | `diagnosticos` + `diagnostico_acceder` |
+| `GET` | `/admin/diagnostics/autocomplete` | — | `DiagnosticsController@advancedSearch` | `web`, `auth`, `prevent.back` | `diagnosticos` |
+| `DELETE` | `/admin/diagnostics/delete/{diagnostic}` | — | `DiagnosticsController@destroy` | `web`, `auth`, `prevent.back` | `diagnosticos` + `diagnostico_borrar` |
+| `GET/POST` | `/admin/diagnostics/list` | — | `DiagnosticsController@list` | `web`, `auth`, `prevent.back` | `diagnosticos` + `diagnostico_ver` |
+| `POST` | `/admin/diagnostics/search` | — | `DiagnosticsController@search` | `web`, `auth`, `prevent.back` | `diagnosticos` |
+| `POST` | `/admin/diagnostics/store` | — | `DiagnosticsController@store` | `web`, `auth`, `prevent.back` | `diagnosticos` + `diagnostico_crear\|diagnostico_actualizar` |
+| `GET` | `/admin/diagnostics/{diagnostic}` | — | `DiagnosticsController@show` | `web`, `auth`, `prevent.back` | `diagnosticos` + `diagnostico_ver` |
+| `DELETE` | `/admin/diagnostics/{diagnostic}` | — | `DiagnosticsController@destroy` | `web`, `auth`, `prevent.back` | `diagnosticos` + `diagnostico_borrar` |
+| `GET` | `/admin/drugs` | `maintenance.drugs` | `DrugsController@index` | `web`, `auth`, `prevent.back` | `farmacos` + `farmaco_acceder` |
+| `DELETE` | `/admin/drugs/delete/{drug}` | — | `DrugsController@destroy` | `web`, `auth`, `prevent.back` | `farmacos` + `farmaco_borrar` |
+| `GET/POST` | `/admin/drugs/list` | — | `DrugsController@list` | `web`, `auth`, `prevent.back` | `farmacos` + `farmaco_ver` |
+| `GET` | `/admin/drugs/options` | — | `DrugsController@options` | `web`, `auth`, `prevent.back` | `farmacos` + `farmaco_ver` |
+| `POST` | `/admin/drugs/search` | — | `DrugsController@search` | `web`, `auth`, `prevent.back` | `farmacos` |
+| `POST` | `/admin/drugs/store` | — | `DrugsController@store` | `web`, `auth`, `prevent.back` | `farmacos` + `farmaco_crear\|farmaco_actualizar` |
+| `GET` | `/admin/drugs/{drug}` | — | `DrugsController@show` | `web`, `auth`, `prevent.back` | `farmacos` + `farmaco_ver` |
+| `DELETE` | `/admin/drugs/{drug}` | — | `DrugsController@destroy` | `web`, `auth`, `prevent.back` | `farmacos` + `farmaco_borrar` |
+| `GET` | `/admin/enterprise` | `business.enterprise` | `EnterpriseController@index` | `web`, `auth`, `prevent.back` | `empresa` + `empresa_acceder` |
+| `GET` | `/admin/enterprise/data` | — | `EnterpriseController@getData` | `web`, `auth`, `prevent.back` | `empresa` + `empresa_ver` |
+| `GET` | `/admin/enterprise/images` | — | `EnterpriseController@getImages` | `web`, `auth`, `prevent.back` | `empresa_ver` |
+| `POST` | `/admin/enterprise/store` | — | `EnterpriseController@store` | `web`, `auth`, `prevent.back` | `empresa` + `empresa_actualizar` |
+| `POST` | `/admin/enterprise/whatsapp` | `business.enterprise.whatsapp` | `EnterpriseController@updateWhatsApp` | `web`, `auth`, `prevent.back` | `empresa` + `empresa_actualizar` |
+| `POST` | `/admin/enterprise/whatsapp/test` | `business.enterprise.whatsapp.test` | `EnterpriseController@testWhatsApp` | `web`, `auth`, `prevent.back` | `empresa` + `empresa_actualizar` |
+| `GET` | `/admin/entreprise/dataEnterprise` | — | `EnterpriseController@getEnterprise` | `web`, `auth`, `prevent.back` | `empresa_ver` |
+| `DELETE` | `/admin/ex-dx/delete/{dx}` | — | `ExamsController@destroyExamDiagnostic` | `web`, `auth`, `prevent.back` | `examenes` |
+| `DELETE` | `/admin/ex-img/delete/{ix}` | — | `ExamsController@destroyExamImage` | `web`, `auth`, `prevent.back` | `examenes` + `examen_borrar` |
+| `DELETE` | `/admin/ex-mx/delete/{mx}` | — | `ExamsController@destroyPrescriptionDrug` | `web`, `auth`, `prevent.back` | `examenes` + `examen_borrar` |
+| `GET` | `/admin/exams/add/{hc}` | `hcl.exams.add` | `ExamsController@add` | `web`, `auth`, `prevent.back` | `examenes` + `examen_crear` |
+| `DELETE` | `/admin/exams/delete/{ex}` | — | `ExamsController@destroy` | `web`, `auth`, `prevent.back` | `examenes` + `examen_borrar` |
+| `GET` | `/admin/exams/edit/{ex}` | `hcl.exams.edit` | `ExamsController@edit` | `web`, `auth`, `prevent.back` | `examenes` + `examen_crear` |
+| `GET` | `/admin/exams/home` | `hcl.exams.home` | `ExamsController@index` | `web`, `auth`, `prevent.back` | `examenes` + `examen_acceder` |
+| `POST` | `/admin/exams/list-histories` | — | `ExamsController@listHistories` | `web`, `auth`, `prevent.back` | `examenes` |
+| `GET` | `/admin/exams/list/{hc}` | — | `ExamsController@listExams` | `web`, `auth`, `prevent.back` | `examenes` + `examen_ver` |
+| `GET` | `/admin/exams/listDiagnostic/{ex}` | — | `ExamsController@listOfDiagnosticsByExam` | `web`, `auth`, `prevent.back` | `examenes` |
+| `GET` | `/admin/exams/listImg/{ex}` | — | `ExamsController@listOfImagesByExam` | `web`, `auth`, `prevent.back` | `examenes` |
+| `GET` | `/admin/exams/listMedication/{ex}` | — | `ExamsController@listOfMedicationByExam` | `web`, `auth`, `prevent.back` | `examenes` |
+| `GET` | `/admin/exams/print/{ex}/{format}` | `hcl.exams.print` | `ExamsController@printPrescription` | `web`, `auth`, `prevent.back` | `examenes` |
+| `GET` | `/admin/exams/see/{hc}` | `hcl.exams.see` | `ExamsController@see` | `web`, `auth`, `prevent.back` | `examenes` |
+| `POST` | `/admin/exams/store` | — | `ExamsController@store` | `web`, `auth`, `prevent.back` | `examenes` + `examen_crear` |
+| `GET` | `/admin/exams/viewDetail/{ex}` | — | `ExamsController@viewDetail` | `web`, `auth`, `prevent.back` | `examenes` + `examen_ver` |
+| `GET` | `/admin/exams/viewImg/{image}` | — | `ExamsController@viewExamImage` | `web`, `auth`, `prevent.back` | `examenes` |
+| `POST` | `/admin/exams/whatsapp/{ex}` | `hcl.exams.whatsapp` | `ExamsController@sendWhatsApp` | `web`, `auth`, `prevent.back` | `examenes` + `examen_ver\|examen_crear\|examen_actualizar` + `whatsapp_enviar` |
+| `GET` | `/admin/histories/add` | `hcl.histories.add` | `HistoriesController@add` | `web`, `auth`, `prevent.back` | `historias` + `historia_crear` |
+| `POST` | `/admin/histories/check-dni` | `hcl.histories.checkDni` | `HistoriesController@checkDni` | `web`, `auth`, `prevent.back` | `historias` + `historia_crear` |
+| `POST` | `/admin/histories/dni` | — | `HistoriesController@searchDni` | `web`, `auth`, `prevent.back` | `historias` |
+| `GET` | `/admin/histories/edit/{history}` | `hcl.histories.edit` | `HistoriesController@edit` | `web`, `auth`, `prevent.back` | `historias` + `historia_actualizar` |
+| `GET` | `/admin/histories/home` | `hcl.histories.home` | `HistoriesController@index` | `web`, `auth`, `prevent.back` | `historias` + `historia_acceder` |
+| `POST` | `/admin/histories/list` | — | `HistoriesController@list` | `web`, `auth`, `prevent.back` | `historias` + `historia_ver` |
+| `POST` | `/admin/histories/location` | — | `HistoriesController@searchLocation` | `web`, `auth`, `prevent.back` | `historias` |
+| `POST` | `/admin/histories/lookup` | `hcl.histories.lookup` | `HistoriesController@lookupDocument` | `web`, `auth`, `prevent.back` | `historias` + `historia_crear\|historia_actualizar` |
+| `POST` | `/admin/histories/occupation` | — | `HistoriesController@searchOccupation` | `web`, `auth`, `prevent.back` | `historias` |
+| `GET` | `/admin/histories/quick-view/{id}` | `hcl.histories.quickView` | `HistoriesController@quickView` | `web`, `auth`, `prevent.back` | Autenticado |
+| `GET` | `/admin/histories/quotes/{hc}` | — | `HistoriesController@addQuotes` | `web`, `auth`, `prevent.back` | Autenticado |
+| `POST` | `/admin/histories/store` | — | `HistoriesController@store` | `web`, `auth`, `prevent.back` | `historias` + `historia_crear` + `historia_actualizar` |
+| `DELETE` | `/admin/histories/{hc}` | — | `HistoriesController@destroy` | `web`, `auth`, `prevent.back` | `historias` + `historia_borrar` |
+| `POST` | `/admin/histories/{history}/reactivate` | `hcl.histories.reactivate` | `HistoriesController@reactivate` | `web`, `auth`, `prevent.back` | `historias` + `historia_crear` + `historia_actualizar` |
+| `GET` | `/admin/home` | `home` | `HomeController@index` | `web`, `auth`, `prevent.back` | Autenticado |
+| `GET` | `/admin/occupations` | `maintenance.occupations` | `OccupationsController@index` | `web`, `auth`, `prevent.back` | `ocupaciones` + `ocupacion_acceder` |
+| `DELETE` | `/admin/occupations/delete/{oc}` | — | `OccupationsController@destroy` | `web`, `auth`, `prevent.back` | `ocupaciones` + `ocupacion_borrar` |
+| `GET/POST` | `/admin/occupations/list` | — | `OccupationsController@list` | `web`, `auth`, `prevent.back` | `ocupaciones` + `ocupacion_ver` |
+| `POST` | `/admin/occupations/search` | — | `OccupationsController@search` | `web`, `auth`, `prevent.back` | `ocupaciones` |
+| `POST` | `/admin/occupations/store` | — | `OccupationsController@store` | `web`, `auth`, `prevent.back` | `ocupaciones\|historias` + `ocupacion_crear\|ocupacion_actualizar\|historia_crear\|historia_actualizar` |
+| `GET` | `/admin/occupations/{oc}` | — | `OccupationsController@show` | `web`, `auth`, `prevent.back` | `ocupaciones` + `ocupacion_ver` |
+| `DELETE` | `/admin/occupations/{oc}` | — | `OccupationsController@destroy` | `web`, `auth`, `prevent.back` | `ocupaciones` + `ocupacion_borrar` |
+| `GET` | `/admin/permissions` | `security.permissions` | `PermissionController@index` | `web`, `auth`, `prevent.back` | rol `administrador` + `seguridad` + `permisos` + `permiso_acceder` |
+| `DELETE` | `/admin/permissions/delete/{id}` | — | `PermissionController@destroy` | `web`, `auth`, `prevent.back` | rol `administrador` + `seguridad` + `permisos` + `permiso_borrar` |
+| `GET/POST` | `/admin/permissions/list` | — | `PermissionController@list` | `web`, `auth`, `prevent.back` | rol `administrador` + `seguridad` + `permisos` + `permiso_ver` |
+| `POST` | `/admin/permissions/search` | — | `PermissionController@search` | `web`, `auth`, `prevent.back` | rol `administrador` + `seguridad` + `permisos` |
+| `POST` | `/admin/permissions/store` | — | `PermissionController@store` | `web`, `auth`, `prevent.back` | rol `administrador` + `seguridad` + `permisos` + `permiso_crear\|permiso_actualizar` |
+| `POST` | `/admin/permissions/sync` | `security.permissions.sync` | `PermissionController@sync` | `web`, `auth`, `prevent.back` | rol `administrador` + `seguridad` + `permisos` + `permiso_crear` |
+| `GET` | `/admin/permissions/{id}` | — | `PermissionController@show` | `web`, `auth`, `prevent.back` | rol `administrador` + `seguridad` + `permisos` + `permiso_ver` |
+| `DELETE` | `/admin/permissions/{id}` | — | `PermissionController@destroy` | `web`, `auth`, `prevent.back` | rol `administrador` + `seguridad` + `permisos` + `permiso_borrar` |
+| `GET` | `/admin/presentations` | `maintenance.presentations` | `PresentationsController@index` | `web`, `auth`, `prevent.back` | `presentaciones` + `presentacion_acceder` |
+| `DELETE` | `/admin/presentations/delete/{pre}` | — | `PresentationsController@destroy` | `web`, `auth`, `prevent.back` | `presentaciones` + `presentacion_borrar` |
+| `GET/POST` | `/admin/presentations/list` | — | `PresentationsController@list` | `web`, `auth`, `prevent.back` | `presentaciones` + `presentacion_ver` |
+| `POST` | `/admin/presentations/store` | — | `PresentationsController@store` | `web`, `auth`, `prevent.back` | `presentaciones` + `presentacion_crear\|presentacion_actualizar` |
+| `GET` | `/admin/presentations/{pre}` | — | `PresentationsController@show` | `web`, `auth`, `prevent.back` | `presentaciones` + `presentacion_ver` |
+| `DELETE` | `/admin/presentations/{pre}` | — | `PresentationsController@destroy` | `web`, `auth`, `prevent.back` | `presentaciones` + `presentacion_borrar` |
+| `GET` | `/admin/profile` | `profile.edit` | `UsersController@profile` | `web`, `auth`, `prevent.back` | Autenticado |
+| `POST` | `/admin/profile` | `profile.update` | `UsersController@updateProfile` | `web`, `auth`, `prevent.back` | Autenticado |
+| `GET` | `/admin/publications` | `business.posts` | `PostsController@index` | `web`, `auth`, `prevent.back` | `posts` + `post_acceder` |
+| `GET` | `/admin/publications/add` | `business.posts.add` | `PostsController@add` | `web`, `auth`, `prevent.back` | `posts` + `post_acceder` |
+| `DELETE` | `/admin/publications/delete/{id}` | — | `PostsController@destroy` | `web`, `auth`, `prevent.back` | `posts` + `post_borrar` |
+| `GET` | `/admin/publications/edit/{id}` | `business.posts.edit` | `PostsController@edit` | `web`, `auth`, `prevent.back` | `posts` + `post_acceder` |
+| `GET/POST` | `/admin/publications/list` | — | `PostsController@list` | `web`, `auth`, `prevent.back` | `posts` + `post_ver` |
+| `GET` | `/admin/publications/options` | — | `PostsController@options` | `web`, `auth`, `prevent.back` | `posts` + `post_ver` |
+| `POST` | `/admin/publications/store` | — | `PostsController@store` | `web`, `auth`, `prevent.back` | `posts` + `post_crear\|post_actualizar` |
+| `GET` | `/admin/publications/{id}` | — | `PostsController@show` | `web`, `auth`, `prevent.back` | `posts` + `post_ver` |
+| `DELETE` | `/admin/publications/{id}` | — | `PostsController@destroy` | `web`, `auth`, `prevent.back` | `posts` + `post_borrar` |
+| `GET` | `/admin/qoutes` | — | `HistoriesController@getQuotes` | `web`, `auth`, `prevent.back` | Autenticado |
+| `POST` | `/admin/radiology/analyses/{analisis}/reviews` | `radiology.analyses.reviews.store` | `RadiologyController@revisar` | `web`, `auth`, `prevent.back`, `EnsureRadiologyEnabled` | `radiografia_validar` |
+| `GET` | `/admin/radiology/patients` | `radiology.patients.index` | `RadiologyController@index` | `web`, `auth`, `prevent.back`, `EnsureRadiologyEnabled` | `radiografias` |
+| `GET` | `/admin/radiology/patients/{history}` | `radiology.patients.show` | `RadiologyController@show` | `web`, `auth`, `prevent.back`, `EnsureRadiologyEnabled` | `radiografia_ver` |
+| `GET` | `/admin/radiology/radiographs/{radiografia}/analysis` | `radiology.radiographs.analysis` | `RadiologyController@analisis` | `web`, `auth`, `prevent.back`, `EnsureRadiologyEnabled` | `radiografia_analizar` |
+| `GET` | `/admin/radiology/radiographs/{radiografia}/heatmap` | `radiology.radiographs.heatmap` | `RadiologyController@heatmap` | `web`, `auth`, `prevent.back`, `EnsureRadiologyEnabled` | `radiografia_analizar` |
+| `GET` | `/admin/radiology/radiographs/{radiografia}/image` | `radiology.radiographs.image` | `RadiologyController@stream` | `web`, `auth`, `prevent.back`, `EnsureRadiologyEnabled` | `radiografia_ver` |
+| `POST` | `/admin/radiology/radiographs/{radiografia}/reanalyze` | `radiology.radiographs.reanalyze` | `RadiologyController@reanalizar` | `web`, `auth`, `prevent.back`, `EnsureRadiologyEnabled` | `radiografia_analizar` |
+| `GET` | `/admin/reports/add/{hc}` | `hcl.reports.add` | `ReportsController@add` | `web`, `auth`, `prevent.back` | `informes` + `informe_crear` |
+| `DELETE` | `/admin/reports/delete/{rp}` | — | `ReportsController@destroy` | `web`, `auth`, `prevent.back` | `informes` + `informe_borrar` |
+| `GET` | `/admin/reports/edit/{rp}` | `hcl.reports.edit` | `ReportsController@edit` | `web`, `auth`, `prevent.back` | `informes` + `informe_actualizar` |
+| `GET` | `/admin/reports/home` | `hcl.reports.home` | `ReportsController@index` | `web`, `auth`, `prevent.back` | `informes` + `informe_acceder` |
+| `POST` | `/admin/reports/list-histories` | — | `ReportsController@listHistories` | `web`, `auth`, `prevent.back` | `informes` + `informe_acceder` |
+| `GET` | `/admin/reports/list/{hc}` | — | `ReportsController@listReports` | `web`, `auth`, `prevent.back` | `informes` + `informe_ver` |
+| `GET` | `/admin/reports/listDiagnostic/{rp}` | — | `ReportsController@listOfDiagnosticsByReport` | `web`, `auth`, `prevent.back` | `informes` + `informe_ver` |
+| `GET` | `/admin/reports/listReports/{hc}` | — | `ReportsController@listReportsByDNI` | `web`, `auth`, `prevent.back` | `informes` + `informe_ver` |
+| `GET` | `/admin/reports/print/{rp}` | `hcl.reports.print` | `ReportsController@printReport` | `web`, `auth`, `prevent.back` | `informes` |
+| `GET` | `/admin/reports/see/{hc}` | `hcl.reports.see` | `ReportsController@see` | `web`, `auth`, `prevent.back` | `informes` + `informe_ver` |
+| `POST` | `/admin/reports/store` | — | `ReportsController@store` | `web`, `auth`, `prevent.back` | `informes` + `informe_crear` + `informe_actualizar` |
+| `GET` | `/admin/reports/viewDetail/{rp}` | — | `ReportsController@viewReportDetail` | `web`, `auth`, `prevent.back` | `informes` + `informe_ver` |
+| `POST` | `/admin/reports/whatsapp/{rp}` | `hcl.reports.whatsapp` | `ReportsController@sendWhatsApp` | `web`, `auth`, `prevent.back` | `informes` + `informe_ver\|informe_crear\|informe_actualizar` + `whatsapp_enviar` |
+| `GET` | `/admin/risks/add/{hc}` | `hcl.risks.add` | `RisksController@add` | `web`, `auth`, `prevent.back` | `riesgos` + `riesgo_crear` |
+| `DELETE` | `/admin/risks/delete/{rk}` | — | `RisksController@destroy` | `web`, `auth`, `prevent.back` | `riesgos` + `riesgo_borrar` |
+| `GET` | `/admin/risks/edit/{rk}` | `hcl.risks.edit` | `RisksController@edit` | `web`, `auth`, `prevent.back` | `riesgos` + `riesgo_actualizar` |
+| `GET` | `/admin/risks/home` | `hcl.risks.home` | `RisksController@index` | `web`, `auth`, `prevent.back` | `riesgos` + `riesgo_acceder` |
+| `POST` | `/admin/risks/list-histories` | — | `RisksController@listHistories` | `web`, `auth`, `prevent.back` | `riesgos` + `riesgo_acceder` |
+| `GET` | `/admin/risks/list/{hc}` | — | `RisksController@listRisks` | `web`, `auth`, `prevent.back` | `riesgos` + `riesgo_ver` |
+| `GET` | `/admin/risks/listRisks/{hc}` | — | `RisksController@listRisksByDNI` | `web`, `auth`, `prevent.back` | `riesgos` + `riesgo_ver` |
+| `GET` | `/admin/risks/print/{rk}` | `hcl.risks.print` | `RisksController@printRiskReport` | `web`, `auth`, `prevent.back` | `riesgos` + `riesgo_ver` |
+| `GET` | `/admin/risks/see/{hc}` | `hcl.risks.see` | `RisksController@see` | `web`, `auth`, `prevent.back` | `riesgos` + `riesgo_ver` |
+| `POST` | `/admin/risks/store` | — | `RisksController@store` | `web`, `auth`, `prevent.back` | `riesgos` + `riesgo_crear` + `riesgo_actualizar` |
+| `GET` | `/admin/risks/viewDetail/{rk}` | — | `RisksController@viewRiskDetail` | `web`, `auth`, `prevent.back` | `riesgos` + `riesgo_ver` |
+| `POST` | `/admin/risks/whatsapp/{rk}` | `hcl.risks.whatsapp` | `RisksController@sendWhatsApp` | `web`, `auth`, `prevent.back` | `riesgos` + `riesgo_ver\|riesgo_crear\|riesgo_actualizar` + `whatsapp_enviar` |
+| `GET` | `/admin/roles` | `security.roles` | `RolesController@index` | `web`, `auth`, `prevent.back` | rol `administrador` + `seguridad` + `roles` + `rol_acceder` |
+| `DELETE` | `/admin/roles/delete/{id}` | — | `RolesController@destroy` | `web`, `auth`, `prevent.back` | rol `administrador` + `seguridad` + `roles` + `rol_borrar` |
+| `GET/POST` | `/admin/roles/list` | — | `RolesController@list` | `web`, `auth`, `prevent.back` | rol `administrador` + `seguridad` + `roles` + `rol_ver` |
+| `POST` | `/admin/roles/store` | — | `RolesController@store` | `web`, `auth`, `prevent.back` | rol `administrador` + `seguridad` + `roles` + `rol_crear\|rol_actualizar` |
+| `GET` | `/admin/roles/{id}` | — | `RolesController@show` | `web`, `auth`, `prevent.back` | rol `administrador` + `seguridad` + `roles` + `rol_ver` |
+| `DELETE` | `/admin/roles/{id}` | — | `RolesController@destroy` | `web`, `auth`, `prevent.back` | rol `administrador` + `seguridad` + `roles` + `rol_borrar` |
+| `GET` | `/admin/roles/{id}/permissions` | — | `RolesController@getPermissions` | `web`, `auth`, `prevent.back` | rol `administrador` + `seguridad` + `roles` + `rol_ver` |
+| `POST` | `/admin/roles/{id}/syncPermissions` | `security.roles.syncPermissions` | `RolesController@syncPermissions` | `web`, `auth`, `prevent.back` | rol `administrador` + `seguridad` + `roles` + `rol_actualizar` |
+| `GET` | `/admin/roles/{id}/users` | — | `RolesController@getUsers` | `web`, `auth`, `prevent.back` | rol `administrador` + `seguridad` + `roles` + `rol_ver` |
+| `DELETE` | `/admin/rp-dx/delete/{dx}` | — | `ReportsController@destroyDiagnosticReport` | `web`, `auth`, `prevent.back` | `informes` + `informe_borrar` |
+| `GET` | `/admin/specialties` | `security.specialties` | `SpecialtiesController@index` | `web`, `auth`, `prevent.back` | rol `administrador` + `seguridad` + `especialidades` + `especialidad_acceder` |
+| `DELETE` | `/admin/specialties/delete/{id}` | — | `SpecialtiesController@destroy` | `web`, `auth`, `prevent.back` | rol `administrador` + `seguridad` + `especialidades` + `especialidad_borrar` |
+| `GET/POST` | `/admin/specialties/list` | — | `SpecialtiesController@list` | `web`, `auth`, `prevent.back` | rol `administrador` + `seguridad` + `especialidades` + `especialidad_ver` |
+| `GET` | `/admin/specialties/options` | — | `SpecialtiesController@options` | `web`, `auth`, `prevent.back` | rol `administrador` + `seguridad` + `especialidades` + `especialidad_ver` |
+| `GET` | `/admin/specialties/search` | `security.specialties.search` | `SpecialtiesController@search` | `web`, `auth`, `prevent.back` | rol `administrador` + `seguridad` + `especialidades` + `especialidad_ver` |
+| `POST` | `/admin/specialties/store` | — | `SpecialtiesController@store` | `web`, `auth`, `prevent.back` | rol `administrador` + `seguridad` + `especialidades` + `especialidad_crear\|especialidad_actualizar` |
+| `GET` | `/admin/specialties/{id}` | — | `SpecialtiesController@show` | `web`, `auth`, `prevent.back` | rol `administrador` + `seguridad` + `especialidades` + `especialidad_ver` |
+| `DELETE` | `/admin/specialties/{id}` | — | `SpecialtiesController@destroy` | `web`, `auth`, `prevent.back` | rol `administrador` + `seguridad` + `especialidades` + `especialidad_borrar` |
+| `GET` | `/admin/users/add` | `security.users.add` | `UsersController@add` | `web`, `auth`, `prevent.back` | rol `administrador` + `seguridad` + `usuarios` + `usuario_crear` |
+| `DELETE` | `/admin/users/delete/{id}` | — | `UsersController@destroy` | `web`, `auth`, `prevent.back` | rol `administrador` + `seguridad` + `usuarios` + `usuario_borrar` |
+| `GET` | `/admin/users/edit/{id}` | `security.users.edit` | `UsersController@edit` | `web`, `auth`, `prevent.back` | rol `administrador` + `seguridad` + `usuarios` + `usuario_actualizar` |
+| `GET` | `/admin/users/home` | `security.users.home` | `UsersController@index` | `web`, `auth`, `prevent.back` | rol `administrador` + `seguridad` + `usuarios` + `usuario_acceder` |
+| `GET/POST` | `/admin/users/list` | — | `UsersController@list` | `web`, `auth`, `prevent.back` | rol `administrador` + `seguridad` + `usuarios` + `usuario_ver` |
+| `GET` | `/admin/users/role/{id}` | `security.users.role` | `UsersController@permissions` | `web`, `auth`, `prevent.back` | rol `administrador` + `seguridad` + `usuarios` |
+| `POST` | `/admin/users/store` | — | `UsersController@store` | `web`, `auth`, `prevent.back` | rol `administrador` + `seguridad` + `usuarios` + `usuario_crear\|usuario_actualizar` |
+| `POST` | `/admin/users/storePassword/{user}` | — | `UsersController@storePassword` | `web`, `auth`, `prevent.back` | rol `administrador` + `seguridad` + `usuarios` + `usuario_actualizar` |
+| `POST` | `/admin/users/storePermission/{user}` | `securty.users.storePermission` | `UsersController@storePermission` | `web`, `auth`, `prevent.back` | rol `administrador` + `seguridad` + `usuarios` + `usuario_actualizar` |
+| `GET` | `/admin/users/{id}` | — | `UsersController@show` | `web`, `auth`, `prevent.back` | rol `administrador` + `seguridad` + `usuarios` + `usuario_ver` |
+| `DELETE` | `/admin/users/{id}` | — | `UsersController@destroy` | `web`, `auth`, `prevent.back` | rol `administrador` + `seguridad` + `usuarios` + `usuario_borrar` |
+| `GET` | `/api/user` | — | `Closure` | `api`, `auth:sanctum` | Autenticado |
+| `GET` | `/contacto` | `contact` | `HomePageController@contact` | `web` | Público |
+| `GET` | `/login` | `login` | `AuthController@showLoginForm` | `web`, `guest` | Público |
+| `POST` | `/login` | — | `AuthController@login` | `web`, `guest` | Público |
+| `POST` | `/logout` | `logout` | `AuthController@logout` | `web`, `auth` | Autenticado |
+| `GET` | `/nosotros` | `nosotros` | `HomePageController@aboutus` | `web` | Público |
 | `GET` | `/post/{url}` | `post.show` | `HomePageController@show` | `web` | Público |
 | `GET` | `/posts/{tags?}` | `posts` | `HomePageController@posts` | `web` | Público |
-| `GET` | `/nosotros` | `nosotros` | `HomePageController@aboutus` | `web` | Público |
-| `GET` | `/contacto` | `contact` | `HomePageController@contact` | `web` | Público |
-| `POST` | `/contacto` | `send-contact` | `HomePageController@sendContact` | `web` | Público |
-| `POST` | `/sendmail` | `sendmail` | `HomePageController@storeMail` | `web` | Público |
-| `GET` | `/login` | `login` | `AuthController@showLoginForm` | `web`, `guest` | Visitante no autenticado |
-| `POST` | `/login` | — | `AuthController@login` | `web`, `guest` | Visitante no autenticado |
-| `POST` | `/logout` | `logout` | `AuthController@logout` | `web`, `auth` | Usuario autenticado |
-| `GET` | `/admin/home` | `home` | `HomeController@index` | `auth`, `prevent.back` | Autenticado |
-| `GET` | `/admin/entreprise/dataEnterprise` | — | `EnterpriseController@getEnterprise` | `auth`, `prevent.back` | Autenticado |
-| `GET` | `/admin/enterprise/images` | — | `EnterpriseController@getImages` | `auth`, `prevent.back` | Autenticado |
-| `GET` | `/admin/histories/quotes/{hc}` | — | `HistoriesController@addQuotes` | `auth`, `prevent.back` | Autenticado |
-| `GET` | `/admin/qoutes` | — | `HistoriesController@getQuotes` | `auth`, `prevent.back` | Autenticado |
-| `GET` | `/admin/checkStatusPatient/{id}` | — | `HistoriesController@checkStatusPatient` | `auth`, `prevent.back` | Autenticado |
-| `GET` | `/admin/histories/quick-view/{id}`| `hcl.histories.quickView`| `HistoriesController@quickView` | `auth`, `prevent.back` | Autenticado |
-| `GET` | `/admin/profile` | `profile.edit` | `UsersController@profile` | `auth`, `prevent.back` | Autenticado |
-| `POST` | `/admin/profile` | `profile.update` | `UsersController@updateProfile` | `auth`, `prevent.back` | Autenticado |
-| `GET` | `/admin/citas` | `citas.index` | `CitasController@index` | `auth`, `prevent.back` | Autenticado |
-| `GET` | `/admin/citas/list` | `citas.list` | `CitasController@list` | `auth`, `prevent.back` | Autenticado |
-| `GET` | `/admin/citas/stats` | `citas.stats` | `CitasController@stats` | `auth`, `prevent.back` | Autenticado |
-| `GET` | `/admin/citas/search-patients` | `citas.searchPatients`| `CitasController@searchPatients`| `auth`, `prevent.back` | Autenticado |
-| `POST` | `/admin/citas/store` | `citas.store` | `CitasController@store` | `auth`, `prevent.back` | Autenticado |
-| `POST` | `/admin/citas/quick-patient` | `citas.quickPatient`| `CitasController@quickPatient` | `auth`, `prevent.back` | Autenticado |
-| `POST` | `/admin/citas/{id}/reschedule` | `citas.reschedule`| `CitasController@reschedule` | `auth`, `prevent.back` | Autenticado |
-| `POST` | `/admin/citas/{id}/status` | `citas.updateStatus`| `CitasController@updateStatus` | `auth`, `prevent.back` | Autenticado |
-| `POST` | `/admin/citas/{id}/tipo-atencion`| `citas.updateTipoAtencion`| `CitasController@updateTipoAtencion`| `auth`, `prevent.back` | Autenticado |
-| `DELETE`| `/admin/citas/{id}` | `citas.destroy` | `CitasController@destroy` | `auth`, `prevent.back` | Autenticado |
-| `GET` | `/admin/roles` | `security.roles` | `RolesController@index` | `auth`, `prevent.back` | `role:administrador`, `perm:seguridad`, `perm:roles` |
-| `GET` | `/admin/roles/list` | — | `RolesController@list` | `auth`, `prevent.back` | `role:administrador`, `perm:seguridad`, `perm:roles` |
-| `GET` | `/admin/roles/{id}/permissions` | — | `RolesController@getPermissions` | `auth`, `prevent.back` | `role:administrador`, `perm:seguridad`, `perm:roles` |
-| `GET` | `/admin/roles/{id}/users` | — | `RolesController@getUsers` | `auth`, `prevent.back` | `role:administrador`, `perm:seguridad`, `perm:roles` |
-| `GET` | `/admin/roles/{id}` | — | `RolesController@show` | `auth`, `prevent.back` | `role:administrador`, `perm:seguridad`, `perm:roles` |
-| `POST` | `/admin/roles/store` | — | `RolesController@store` | `auth`, `prevent.back` | `role:administrador`, `perm:seguridad`, `perm:roles` |
-| `POST` | `/admin/roles/{id}/syncPermissions`| `security.roles.syncPermissions`| `RolesController@syncPermissions`| `auth`, `prevent.back`| `role:administrador`, `perm:seguridad`, `perm:roles` |
-| `DELETE`| `/admin/roles/delete/{id}` | — | `RolesController@destroy` | `auth`, `prevent.back` | `role:administrador`, `perm:seguridad`, `perm:roles` |
-| `GET` | `/admin/permissions` | `security.permissions` | `PermissionController@index` | `auth`, `prevent.back` | `role:administrador`, `perm:seguridad`, `perm:permisos` |
-| `GET` | `/admin/permissions/list` | — | `PermissionController@list` | `auth`, `prevent.back` | `role:administrador`, `perm:seguridad`, `perm:permisos` |
-| `GET` | `/admin/permissions/{id}` | — | `PermissionController@show` | `auth`, `prevent.back` | `role:administrador`, `perm:seguridad`, `perm:permisos` |
-| `POST` | `/admin/permissions/store` | — | `PermissionController@store` | `auth`, `prevent.back` | `role:administrador`, `perm:seguridad`, `perm:permisos` |
-| `POST` | `/admin/permissions/search` | — | `PermissionController@search` | `auth`, `prevent.back` | `role:administrador`, `perm:seguridad`, `perm:permisos` |
-| `DELETE`| `/admin/permissions/delete/{id}` | — | `PermissionController@destroy` | `auth`, `prevent.back` | `role:administrador`, `perm:seguridad`, `perm:permisos` |
-| `GET` | `/admin/specialties` | `security.specialties` | `SpecialtiesController@index` | `auth`, `prevent.back` | `role:administrador`, `perm:seguridad`, `perm:especialidades`|
-| `GET` | `/admin/specialties/list` | — | `SpecialtiesController@list` | `auth`, `prevent.back` | `role:administrador`, `perm:seguridad`, `perm:especialidades`|
-| `GET` | `/admin/specialties/options` | — | `SpecialtiesController@options` | `auth`, `prevent.back` | `role:administrador`, `perm:seguridad`, `perm:especialidades`|
-| `GET` | `/admin/specialties/search` | `security.specialties.search` | `SpecialtiesController@search` | `auth`, `prevent.back` | `role:administrador`, `perm:seguridad`, `perm:especialidades`, `perm:especialidad_ver`|
-| `GET` | `/admin/specialties/{id}` | — | `SpecialtiesController@show` | `auth`, `prevent.back` | `role:administrador`, `perm:seguridad`, `perm:especialidades`|
-| `POST` | `/admin/specialties/store` | — | `SpecialtiesController@store` | `auth`, `prevent.back` | `role:administrador`, `perm:seguridad`, `perm:especialidades`|
-| `DELETE`| `/admin/specialties/delete/{id}` | — | `SpecialtiesController@destroy` | `auth`, `prevent.back` | `role:administrador`, `perm:seguridad`, `perm:especialidades`|
-| `GET` | `/admin/users/home` | `security.users.home` | `UsersController@index` | `auth`, `prevent.back` | `role:administrador`, `perm:seguridad`, `perm:usuarios` |
-| `GET` | `/admin/users/add` | `security.users.add` | `UsersController@add` | `auth`, `prevent.back` | `role:administrador`, `perm:seguridad`, `perm:usuarios` |
-| `GET` | `/admin/users/edit/{id}` | `security.users.edit` | `UsersController@edit` | `auth`, `prevent.back` | `role:administrador`, `perm:seguridad`, `perm:usuarios` |
-| `GET` | `/admin/users/role/{id}` | `security.users.role` | `UsersController@permissions` | `auth`, `prevent.back` | `role:administrador`, `perm:seguridad`, `perm:usuarios` |
-| `GET` | `/admin/users/list` | — | `UsersController@list` | `auth`, `prevent.back` | `role:administrador`, `perm:seguridad`, `perm:usuarios` |
-| `GET` | `/admin/users/{id}` | — | `UsersController@show` | `auth`, `prevent.back` | `role:administrador`, `perm:seguridad`, `perm:usuarios` |
-| `POST` | `/admin/users/store` | — | `UsersController@store` | `auth`, `prevent.back` | `role:administrador`, `perm:seguridad`, `perm:usuarios` |
-| `POST` | `/admin/users/storePassword/{user}` | — | `UsersController@storePassword` | `auth`, `prevent.back` | `role:administrador`, `perm:seguridad`, `perm:usuarios` |
-| `POST` | `/admin/users/storePermission/{user}` | `securty.users.storePermission`| `UsersController@storePermission`| `auth`, `prevent.back` | `role:administrador`, `perm:seguridad`, `perm:usuarios` |
-| `DELETE`| `/admin/users/delete/{id}` | — | `UsersController@destroy` | `auth`, `prevent.back` | `role:administrador`, `perm:seguridad`, `perm:usuarios` |
-| `GET` | `/admin/histories/home` | `hcl.histories.home` | `HistoriesController@index` | `auth`, `prevent.back` | `permission:historias`, `permission:historia_acceder` |
-| `GET` | `/admin/histories/add` | `hcl.histories.add` | `HistoriesController@add` | `auth`, `prevent.back` | `permission:historias`, `permission:historia_crear` |
-| `GET` | `/admin/histories/edit/{history}`| `hcl.histories.edit` | `HistoriesController@edit` | `auth`, `prevent.back` | `permission:historias`, `permission:historia_actualizar` |
-| `POST` | `/admin/histories/location` | — | `HistoriesController@searchLocation` | `auth`, `prevent.back` | `permission:historias` |
-| `POST` | `/admin/histories/occupation` | — | `HistoriesController@searchOccupation` | `auth`, `prevent.back` | `permission:historias` |
-| `POST` | `/admin/histories/dni` | — | `HistoriesController@searchDni` | `auth`, `prevent.back` | `permission:historias` |
-| `POST` | `/admin/histories/store` | — | `HistoriesController@store` | `auth`, `prevent.back` | `permission:historias`, `permission:historia_crear` |
-| `POST` | `/admin/histories/list` | — | `HistoriesController@list` | `auth`, `prevent.back` | `permission:historias`, `permission:historia_ver` |
-| `DELETE`| `/admin/histories/{hc}` | — | `HistoriesController@destroy` | `auth`, `prevent.back` | `permission:historias`, `permission:historia_borrar` |
-| `GET` | `/admin/exams/home` | `hcl.exams.home` | `ExamsController@index` | `auth`, `prevent.back` | `permission:examenes`, `permission:examen_acceder` |
-| `GET` | `/admin/exams/add/{hc}` | `hcl.exams.add` | `ExamsController@add` | `auth`, `prevent.back` | `permission:examenes`, `permission:examen_crear` |
-| `GET` | `/admin/exams/edit/{ex}` | `hcl.exams.edit` | `ExamsController@edit` | `auth`, `prevent.back` | `permission:examenes`, `permission:examen_crear` |
-| `GET` | `/admin/exams/see/{hc}` | `hcl.exams.see` | `ExamsController@see` | `auth`, `prevent.back` | `permission:examenes`, `permission:examen_ver` |
-| `POST` | `/admin/exams/store` | — | `ExamsController@store` | `auth`, `prevent.back` | `permission:examenes`, `permission:examen_crear` |
-| `GET` | `/admin/exams/viewDetail/{ex}` | — | `ExamsController@viewDetail` | `auth`, `prevent.back` | `permission:examenes`, `permission:examen_ver` |
-| `GET` | `/admin/exams/viewImg/{image}` | — | `ExamsController@viewExamImage` | `auth`, `prevent.back` | `permission:examenes` |
-| `GET` | `/admin/exams/list/{hc}` | — | `ExamsController@listExams` | `auth`, `prevent.back` | `permission:examenes`, `permission:examen_ver` |
-| `GET` | `/admin/exams/listDiagnostic/{ex}`| — | `ExamsController@listOfDiagnosticsByExam`| `auth`, `prevent.back` | `permission:examenes` |
-| `GET` | `/admin/exams/listMedication/{ex}`| — | `ExamsController@listOfMedicationByExam`| `auth`, `prevent.back` | `permission:examenes` |
-| `GET` | `/admin/exams/listImg/{ex}` | — | `ExamsController@listOfImagesByExam` | `auth`, `prevent.back` | `permission:examenes` |
-| `GET` | `/admin/exams/print/{ex}/{format}`| `hcl.exams.print` | `ExamsController@printPrescription` | `auth`, `prevent.back` | `permission:examenes` |
-| `DELETE`| `/admin/exams/delete/{ex}` | — | `ExamsController@destroy` | `auth`, `prevent.back` | `permission:examenes`, `permission:examen_borrar` |
-| `DELETE`| `/admin/ex-dx/delete/{dx}` | — | `ExamsController@destroyExamDiagnostic` | `auth`, `prevent.back` | `permission:examenes`, `permission:examen_borrar` |
-| `DELETE`| `/admin/ex-mx/delete/{mx}` | — | `ExamsController@destroyPrescriptionDrug`| `auth`, `prevent.back` | `permission:examenes`, `permission:examen_borrar` |
-| `DELETE`| `/admin/ex-img/delete/{ix}` | — | `ExamsController@destroyExamImage` | `auth`, `prevent.back` | `permission:examenes`, `permission:examen_borrar` |
-| `GET` | `/admin/appointments/home` | `hcl.appointments.home`| `AppointmentsController@index` | `auth`, `prevent.back` | `permission:controles`, `permission:control_acceder` |
-| `GET` | `/admin/appointments/add/{hc}` | `hcl.appointments.add` | `AppointmentsController@add` | `auth`, `prevent.back` | `permission:controles`, `permission:control_crear` |
-| `GET` | `/admin/appointments/edit/{ap}`| `hcl.appointments.edit`| `AppointmentsController@edit` | `auth`, `prevent.back` | `permission:controles`, `permission:control_actualizar` |
-| `GET` | `/admin/appointments/see/{hc}` | `hcl.appointments.see` | `AppointmentsController@see` | `auth`, `prevent.back` | `permission:controles`, `permission:control_ver` |
-| `GET` | `/admin/appointments/viewDetail/{ap}`| — | `AppointmentsController@viewDetail` | `auth`, `prevent.back` | `permission:controles`, `permission:control_ver` |
-| `GET` | `/admin/appointments/list/{hc}` | — | `AppointmentsController@listAppointments`| `auth`, `prevent.back` | `permission:controles`, `permission:control_ver` |
-| `GET` | `/admin/appointments/listAppointments/{ap}`| — | `AppointmentsController@listAppointmentsByHC`| `auth`, `prevent.back` | `permission:controles` |
-| `GET` | `/admin/appointments/listDiagnostic/{ap}`| — | `AppointmentsController@listOfDiagnosticsByApp`| `auth`, `prevent.back` | `permission:controles` |
-| `GET` | `/admin/appointments/listMedication/{ap}`| — | `AppointmentsController@listOfMedicationByApp`| `auth`, `prevent.back` | `permission:controles` |
-| `POST` | `/admin/appointments/view-table`| — | `AppointmentsController@viewTable` | `auth`, `prevent.back` | `permission:controles` |
-| `GET` | `/admin/appointments/print/{ap}/{format}`| `hcl.appointments.print`| `AppointmentsController@printPrescription`| `auth`, `prevent.back` | `permission:controles` |
-| `POST` | `/admin/appointments/store` | — | `AppointmentsController@store` | `auth`, `prevent.back` | `permission:controles`, `permission:control_crear` |
-| `DELETE`| `/admin/appointments/delete/{ap}`| — | `AppointmentsController@destroy` | `auth`, `prevent.back` | `permission:controles`, `permission:control_borrar` |
-| `DELETE`| `/admin/ap-dx/delete/{dx}` | — | `AppointmentsController@destroyDiagnosticAppointment`| `auth`, `prevent.back` | `permission:controles`, `permission:control_borrar` |
-| `DELETE`| `/admin/ap-mx/delete/{mx}` | — | `AppointmentsController@destroyMedicationAppointment`| `auth`, `prevent.back` | `permission:controles`, `permission:control_borrar` |
-| `GET` | `/admin/reports/home` | `hcl.reports.home` | `ReportsController@index` | `auth`, `prevent.back` | `permission:informes`, `permission:informe_acceder` |
-| `GET` | `/admin/reports/add/{hc}` | `hcl.reports.add` | `ReportsController@add` | `auth`, `prevent.back` | `permission:informes`, `permission:informe_crear` |
-| `GET` | `/admin/reports/edit/{rp}` | `hcl.reports.edit` | `ReportsController@edit` | `auth`, `prevent.back` | `permission:informes`, `permission:informe_actualizar` |
-| `GET` | `/admin/reports/see/{hc}` | `hcl.reports.see` | `ReportsController@see` | `auth`, `prevent.back` | `permission:informes`, `permission:informe_ver` |
-| `POST` | `/admin/reports/store` | — | `ReportsController@store` | `auth`, `prevent.back` | `permission:informes`, `permission:informe_crear` |
-| `GET` | `/admin/reports/viewDetail/{rp}`| — | `ReportsController@viewReportDetail` | `auth`, `prevent.back` | `permission:informes`, `permission:informe_ver` |
-| `GET` | `/admin/reports/list/{hc}` | — | `ReportsController@listReports` | `auth`, `prevent.back` | `permission:informes`, `permission:informe_ver` |
-| `GET` | `/admin/reports/listReports/{hc}`| — | `ReportsController@listReportsByDNI` | `auth`, `prevent.back` | `permission:informes` |
-| `GET` | `/admin/reports/listDiagnostic/{rp}`| — | `ReportsController@listOfDiagnosticsByReport`| `auth`, `prevent.back`| `permission:informes` |
-| `GET` | `/admin/reports/print/{rp}` | `hcl.reports.print` | `ReportsController@printReport` | `auth`, `prevent.back` | `permission:informes` |
-| `DELETE`| `/admin/reports/delete/{rp}` | — | `ReportsController@destroy` | `auth`, `prevent.back` | `permission:informes`, `permission:informe_borrar` |
-| `DELETE`| `/admin/rp-dx/delete/{dx}` | — | `ReportsController@destroyDiagnosticReport`| `auth`, `prevent.back` | `permission:informes`, `permission:informe_borrar` |
-| `GET` | `/admin/risks/home` | `hcl.risks.home` | `RisksController@index` | `auth`, `prevent.back` | `permission:riesgos`, `permission:riesgo_acceder` |
-| `GET` | `/admin/risks/add/{hc}` | `hcl.risks.add` | `RisksController@add` | `auth`, `prevent.back` | `permission:riesgos`, `permission:riesgo_crear` |
-| `GET` | `/admin/risks/edit/{rk}` | `hcl.risks.edit` | `RisksController@edit` | `auth`, `prevent.back` | `permission:riesgos`, `permission:riesgo_actualizar` |
-| `GET` | `/admin/risks/see/{hc}` | `hcl.risks.see` | `RisksController@see` | `auth`, `prevent.back` | `permission:riesgos`, `permission:riesgo_ver` |
-| `GET` | `/admin/risks/viewDetail/{rk}` | — | `RisksController@viewRiskDetail` | `auth`, `prevent.back` | `permission:riesgos`, `permission:riesgo_ver` |
-| `GET` | `/admin/risks/list/{hc}` | — | `RisksController@listRisks` | `auth`, `prevent.back` | `permission:riesgos`, `permission:riesgo_ver` |
-| `GET` | `/admin/risks/listRisks/{hc}` | — | `RisksController@listRisksByDNI` | `auth`, `prevent.back` | `permission:riesgos`, `permission:riesgo_ver` |
-| `GET` | `/admin/risks/print/{rk}` | `hcl.risks.print` | `RisksController@printRiskReport` | `auth`, `prevent.back` | `permission:riesgos` |
-| `POST` | `/admin/risks/store` | — | `RisksController@store` | `auth`, `prevent.back` | `permission:riesgos`, `permission:riesgo_crear` |
-| `DELETE`| `/admin/risks/delete/{rk}` | — | `RisksController@destroy` | `auth`, `prevent.back` | `permission:riesgos`, `permission:riesgo_borrar` |
-| `GET` | `/admin/categories` | `maintenance.categories`| `CategoriesController@index` | `auth`, `prevent.back` | `permission:categorias`, `permission:categoria_acceder` |
-| `GET` | `/admin/categories/list` | — | `CategoriesController@list` | `auth`, `prevent.back` | `permission:categorias`, `permission:categoria_ver` |
-| `GET` | `/admin/categories/{cat}` | — | `CategoriesController@show` | `auth`, `prevent.back` | `permission:categorias`, `permission:categoria_ver` |
-| `POST` | `/admin/categories/store` | — | `CategoriesController@store` | `auth`, `prevent.back` | `permission:categorias`, `permission:categoria_crear` |
-| `DELETE`| `/admin/categories/delete/{cat}`| — | `CategoriesController@destroy` | `auth`, `prevent.back` | `permission:categorias`, `permission:categoria_borrar` |
-| `GET` | `/admin/presentations` | `maintenance.presentations`| `PresentationsController@index` | `auth`, `prevent.back` | `permission:presentaciones`, `permission:presentacion_acceder`|
-| `GET` | `/admin/presentations/list` | — | `PresentationsController@list` | `auth`, `prevent.back` | `permission:presentaciones`, `permission:presentacion_ver` |
-| `GET` | `/admin/presentations/{pre}` | — | `PresentationsController@show` | `auth`, `prevent.back` | `permission:presentaciones`, `permission:presentacion_ver` |
-| `POST` | `/admin/presentations/store` | — | `PresentationsController@store` | `auth`, `prevent.back` | `permission:presentaciones`, `permission:presentacion_crear` |
-| `DELETE`| `/admin/presentations/delete/{pre}`| — | `PresentationsController@destroy` | `auth`, `prevent.back` | `permission:presentaciones`, `permission:presentacion_borrar`|
-| `GET` | `/admin/drugs` | `maintenance.drugs` | `DrugsController@index` | `auth`, `prevent.back` | `permission:farmacos`, `permission:farmaco_acceder` |
-| `GET` | `/admin/drugs/list` | — | `DrugsController@list` | `auth`, `prevent.back` | `permission:farmacos`, `permission:farmaco_ver` |
-| `GET` | `/admin/drugs/{drug}` | — | `DrugsController@show` | `auth`, `prevent.back` | `permission:farmacos`, `permission:farmaco_ver` |
-| `POST` | `/admin/drugs/store` | — | `DrugsController@store` | `auth`, `prevent.back` | `permission:farmacos`, `permission:farmaco_crear` |
-| `POST` | `/admin/drugs/search` | — | `DrugsController@search` | `auth`, `prevent.back` | `permission:farmacos` |
-| `DELETE`| `/admin/drugs/delete/{drug}` | — | `DrugsController@destroy` | `auth`, `prevent.back` | `permission:farmacos`, `permission:farmaco_borrar` |
-| `GET` | `/admin/diagnostics` | `maintenance.diagnostics`| `DiagnosticsController@index` | `auth`, `prevent.back` | `permission:diagnosticos`, `permission:diagnostico_acceder`|
-| `GET` | `/admin/diagnostics/list` | — | `DiagnosticsController@list` | `auth`, `prevent.back` | `permission:diagnosticos`, `permission:diagnostico_ver` |
-| `GET` | `/admin/diagnostics/{diagnostic}`| — | `DiagnosticsController@show` | `auth`, `prevent.back` | `permission:diagnosticos`, `permission:diagnostico_ver` |
-| `GET` | `/admin/diagnostics/autocomplete`| — | `DiagnosticsController@advancedSearch` | `auth`, `prevent.back` | `permission:diagnosticos` |
-| `POST` | `/admin/diagnostics/store` | — | `DiagnosticsController@store` | `auth`, `prevent.back` | `permission:diagnosticos`, `permission:diagnostico_crear` |
-| `POST` | `/admin/diagnostics/search` | — | `DiagnosticsController@search` | `auth`, `prevent.back` | `permission:diagnosticos` |
-| `DELETE`| `/admin/diagnostics/delete/{diagnostic}`| —| `DiagnosticsController@destroy` | `auth`, `prevent.back` | `permission:diagnosticos`, `permission:diagnostico_borrar` |
-| `POST` | `/admin/occupations/store` | — | `OccupationsController@store` | `auth`, `prevent.back` | `permission:ocupaciones\|historias` |
-| `GET` | `/admin/occupations` | `maintenance.occupations`| `OccupationsController@index` | `auth`, `prevent.back` | `permission:ocupaciones`, `permission:ocupacion_acceder` |
-| `GET` | `/admin/occupations/list` | — | `OccupationsController@list` | `auth`, `prevent.back` | `permission:ocupaciones`, `permission:ocupacion_ver` |
-| `GET` | `/admin/occupations/{oc}` | — | `OccupationsController@show` | `auth`, `prevent.back` | `permission:ocupaciones`, `permission:ocupacion_ver` |
-| `POST` | `/admin/occupations/search` | — | `OccupationsController@search` | `auth`, `prevent.back` | `permission:ocupaciones` |
-| `DELETE`| `/admin/occupations/delete/{oc}` | — | `OccupationsController@destroy` | `auth`, `prevent.back` | `permission:ocupaciones`, `permission:ocupacion_borrar` |
-| `GET` | `/admin/enterprise` | `business.enterprise` | `EnterpriseController@index` | `auth`, `prevent.back` | `permission:empresa`, `permission:empresa_acceder` |
-| `POST` | `/admin/enterprise/store` | — | `EnterpriseController@store` | `auth`, `prevent.back` | `permission:empresa`, `permission:empresa_actualizar` |
-| `GET` | `/admin/publications` | `business.posts` | `PostsController@index` | `auth`, `prevent.back` | `permission:posts`, `permission:post_acceder` |
-| `GET` | `/admin/publications/add` | `business.posts.add` | `PostsController@add` | `auth`, `prevent.back` | `permission:posts`, `permission:post_crear` |
-| `GET` | `/admin/publications/edit/{id}` | `business.posts.edit` | `PostsController@edit` | `auth`, `prevent.back` | `permission:posts`, `permission:post_actualizar` |
-| `GET` | `/admin/publications/list` | — | `PostsController@list` | `auth`, `prevent.back` | `permission:posts`, `permission:post_ver` |
-| `GET` | `/admin/publications/{id}` | — | `PostsController@show` | `auth`, `prevent.back` | `permission:posts` |
-| `POST` | `/admin/publications/store` | — | `PostsController@store` | `auth`, `prevent.back` | `permission:posts`, `permission:post_crear\|post_actualizar` |
-| `DELETE`| `/admin/publications/delete/{id}`| — | `PostsController@destroy` | `auth`, `prevent.back` | `permission:posts`, `permission:post_borrar` |
-| `GET` | `/admin/dashboard` | `dashboard` | `StatisticsController@index` | `auth`, `prevent.back` | `permission:reportes`, `permission:dashboard` |
-| `GET` | `/admin/dashboard/hcCount` | — | `StatisticsController@getCountRows` | `auth`, `prevent.back` | `permission:reportes` |
-| `GET` | `/admin/dashboard/hcByMonth` | — | `StatisticsController@HCByMonth` | `auth`, `prevent.back` | `permission:reportes` |
-| `GET` | `/admin/dashboard/histories/{year}`| — | `StatisticsController@getAnnualData` | `auth`, `prevent.back` | `permission:reportes` |
-| `GET` | `/admin/dashboard/diagnosticsByExam`| — | `StatisticsController@getDiagnosticsByExam`| `auth`, `prevent.back`| `permission:reportes` |
-| `GET` | `/admin/dashboard/drugsByExam` | — | `StatisticsController@getDrugsByExam` | `auth`, `prevent.back` | `permission:reportes` |
-| `GET` | `/admin/dashboard/historiesBySex`| — | `StatisticsController@getHistoriesBySex` | `auth`, `prevent.back`| `permission:reportes` |
-| `GET` | `/admin/dashboard/historiesBySmoking`| — | `StatisticsController@getHistoriesBySmoking`| `auth`, `prevent.back`| `permission:reportes` |
-| `GET` | `/admin/dashboard/historiesByBloodingGroup`| — | `StatisticsController@getHistoriesByBloodingGroup`| `auth`, `prevent.back`| `permission:reportes` |
-| `GET` | `/admin/dashboard/historiesByDegreeIntruction`| — | `StatisticsController@getHistoriesByDegreeIntruction`| `auth`, `prevent.back`| `permission:reportes` |
-| `GET` | `/admin/dashboard/historiesByMaritalStatus`| — | `StatisticsController@getHistoriesByMaritalStatus`| `auth`, `prevent.back`| `permission:reportes` |
-| `GET` | `/admin/config` | `security.config` | `ConfigController@index` | `auth`, `prevent.back` | `role:administrador`, `perm:seguridad`, `perm:configuracion` |
-| `GET/POST`| `/admin/config/list` | `security.config.list` | `ConfigController@list` | `auth`, `prevent.back` | `role:administrador`, `perm:seguridad`, `perm:configuracion` |
-| `GET` | `/admin/config/detect` | `security.config.detect` | `ConfigController@detect` | `auth`, `prevent.back` | `role:administrador`, `perm:seguridad`, `perm:configuracion` |
-| `POST` | `/admin/config/generate` | `security.config.generate` | `ConfigController@generate` | `auth`, `prevent.back` | `role:administrador`, `perm:seguridad`, `perm:configuracion` |
-| `GET` | `/admin/config/{id}` | `security.config.show` | `ConfigController@show` | `auth`, `prevent.back` | `role:administrador`, `perm:seguridad`, `perm:configuracion` |
-| `DELETE`| `/admin/config/{id}` | `security.config.destroy` | `ConfigController@destroy` | `auth`, `prevent.back` | `role:administrador`, `perm:seguridad`, `perm:configuracion` |
-| `GET` | `/admin/radiology/patients` | `radiology.patients.index` | `RadiologyController@index` | `auth`, `prevent.back`, `EnsureRadiologyEnabled` | `permission:radiografias` |
-| `GET` | `/admin/radiology/patients/{history}` | `radiology.patients.show` | `RadiologyController@show` | `auth`, `prevent.back`, `EnsureRadiologyEnabled` | `permission:radiografia_ver` |
-| `GET` | `/admin/radiology/radiographs/{radiografia}/image` | `radiology.radiographs.image` | `RadiologyController@stream` | `auth`, `prevent.back`, `EnsureRadiologyEnabled` | `permission:radiografia_ver` |
-| `GET` | `/admin/radiology/radiographs/{radiografia}/heatmap` | `radiology.radiographs.heatmap` | `RadiologyController@heatmap` | `auth`, `prevent.back`, `EnsureRadiologyEnabled` | `permission:radiografia_analizar` |
-| `GET` | `/admin/radiology/radiographs/{radiografia}/analysis` | `radiology.radiographs.analysis` | `RadiologyController@analisis` | `auth`, `prevent.back`, `EnsureRadiologyEnabled` | `permission:radiografia_analizar` |
-| `POST` | `/admin/radiology/radiographs/{radiografia}/reanalyze` | `radiology.radiographs.reanalyze` | `RadiologyController@reanalizar` | `auth`, `prevent.back`, `EnsureRadiologyEnabled` | `permission:radiografia_analizar` |
-| `POST` | `/admin/radiology/analyses/{analisis}/reviews` | `radiology.analyses.reviews.store` | `RadiologyController@revisar` | `auth`, `prevent.back`, `EnsureRadiologyEnabled` | `permission:radiografia_validar` |
+| `POST` | `/reservar-cita` | `pre-register` | `HomePageController@preRegister` | `web`, `throttle:6,1` | Público |
+| `GET` | `/sitemap.xml` | `sitemap` | `HomePageController@sitemap` | `web` | Público |
+| `GET` | `/sitio/datos` | — | `HomePageController@index` | `web` | Público |
+| `GET` | `/sitio/datos/contacto` | — | `HomePageController@contact` | `web` | Público |
+| `GET` | `/sitio/datos/nosotros` | — | `HomePageController@aboutus` | `web` | Público |
+| `GET` | `/sitio/datos/post/{url}` | — | `HomePageController@show` | `web` | Público |
+| `GET` | `/sitio/datos/posts/{tags?}` | — | `HomePageController@posts` | `web` | Público |
 
 ---
 
@@ -962,7 +1041,7 @@ QUEUE_CONNECTION=database
 SESSION_DRIVER=file
 SESSION_LIFETIME=120
 
-# Configuración de Correo Transaccional (CitaSolicitada Mailable)
+# Correo
 MAIL_MAILER=smtp
 MAIL_HOST=smtp.servidor.com
 MAIL_PORT=465
@@ -972,11 +1051,18 @@ MAIL_ENCRYPTION=ssl
 MAIL_FROM_ADDRESS="notificaciones@neumotar.com"
 MAIL_FROM_NAME="Neumotar - Atención de Citas"
 
-# Meta WhatsApp Cloud API (netflie/whatsapp-cloud-api)
-WHATSAPP_FROM_PHONE_NUMBER_ID=109283746501928
-WHATSAPP_ACCESS_TOKEN=EAAG...token_larga_duracion
+# Apachiy: consulta de DNI/RUC y envío de WhatsApp
+APACHIY_TOKEN=myt_...
+# Token con permiso de envío; si falta se usa APACHIY_TOKEN
+APACHIY_WHATSAPP_TOKEN=myt_...
+APACHIY_URL=https://apachiy.mytems.cloud
+APACHIY_TIMEOUT=20
+APACHIY_WHATSAPP_TIMEOUT=60
 
-# Integraciones de Inteligencia Artificial (SummaryService)
+# Decolecta: DNI en el registro rápido
+DECOLECTA_TOKEN=...
+
+# Resúmenes con IA (SummaryService, sin uso en 3.4.0)
 DEEPSEEK_API_KEY=sk-deepseek-...
 KIMI_API_KEY=kimi-...
 
@@ -1011,9 +1097,9 @@ php artisan backup:monitor
 php artisan backup:clean
 ```
 
-Se recomienda programar en el `crontab` del servidor la ejecución nocturna automatizada:
+La aplicación programa `backup:run` cada día a medianoche (`app/Console/Kernel.php`). Para que se ejecute, el `crontab` del servidor debe llamar al planificador:
 ```cron
-0 2 * * * cd /ruta/al/proyecto && php artisan backup:run --only-db >> /dev/null 2>&1
+* * * * * cd /ruta/al/proyecto && php artisan schedule:run >> /dev/null 2>&1
 ```
 
 ### 9.3 Compilación y Despliegue de Activos Frontend (Vite)
@@ -1028,7 +1114,7 @@ npm install
 npm run build
 ```
 
-El build genera los archivos minificados y versionados con hash en `public/build/` y genera el archivo de manifiesto `public/build/manifest.json`, que es consumido por las directivas `@vite` en las vistas Blade. En caso de requerir desarrollo activo con Hot Module Replacement (HMR), se ejecuta:
+El build genera los archivos minificados y versionados con hash en `public/build/` y genera el archivo de manifiesto `public/build/manifest.json`, que es consumido por las directivas `@vite` en las vistas Blade. `public/build` no se versiona: hay que compilar en cada despliegue, junto con `php artisan migrate --force`. En caso de requerir desarrollo activo con Hot Module Replacement (HMR), se ejecuta:
 
 ```bash
 npm run dev
@@ -1040,19 +1126,25 @@ npm run dev
 
 El proyecto adopta **Semantic Versioning 2.0.0** (`MAJOR.MINOR.PATCH`). A continuación se detallan las versiones registradas y los hitos recientes de la plataforma:
 
-### Versión 3.3.2 (2026-10-22) + Evolución Posterior en `main` (Noviembre–Diciembre 2026)
+### Versión 3.4.0 (2026-12-28) — MINOR
 
-1. **Módulo de Configuración y Versionado Semántico (`ConfigController`, `v3.3.0` → `v3.3.2`):**
-   - Incorporación de la tabla `app_versions`, el modelo `AppVersion`, el servicio `SemanticVersioningService` y la interfaz Vue `ConfigIndex.vue` / `VersionTable.vue` / `NewVersionModal.vue` / `VersionDetailModal.vue` bajo `/admin/config`.
-   - Rediseño de plantillas PDF (A4/A5) para recetas médicas e informes clínicos.
-2. **Módulo de Radiología con IA de Apoyo al Diagnóstico (Backend + `ml-service/`):**
-   - Implementación integral bajo feature flag `RADIOLOGY_AI_ENABLED` en `config/radiology.php` y middleware `EnsureRadiologyEnabled`.
-   - 6 nuevas tablas (`radiografias`, `radiografia_analisis`, `radiografia_revisiones`, `radiografia_modelos`, `radiografia_lotes_ingesta`, `radiografia_dataset_items`) con `SoftDeletes`, `AuditLogTrait` y permisos Spatie (`RadiologyPermissionsSeeder`).
-   - Hook post-commit no bloqueante en `ExamsController@store` + procesamiento asíncrono mediante `AnalyzeRadiographJob` sobre la conexión dedicada `radiology`.
-   - Microservicio interno en `ml-service/` (Python 3.12 / FastAPI / `onnxruntime` CPU / Pillow / `pydicom`), ligado a `127.0.0.1:8500` con `X-Service-Secret`, validación por magic bytes, puerta de calidad, verificación SHA-256 del modelo `.onnx`, `Dockerfile`, unidad systemd (`neumo-radiology.service`) y pruebas con imágenes sintéticas.
-3. **Corrección y Visor Modal de Imágenes Radiológicas en `/admin/exams/edit/{id}`:**
-   - Corrección de URLs de imágenes en `edit.blade.php` e `ImageResource.php` verificando existencia física en disco `public` y resolviendo URLs compatibles con el host activo (`asset('storage/...')`), más corrección de creación de directorio en disco `public` en `ExamsController::uploadImage`.
-   - Creación de `ExamImageModal.vue` y actualización de `ImagesUploader.vue` y `examFormStore.js` para previsualización segura (con placeholder si el archivo falta en disco) e inspección ampliada con detalles en modal.
+Reúne todo lo incorporado desde la 3.3.2.
+
+1. **Envío de documentos por WhatsApp (Apachiy):** recetas de exámenes y controles (A4/A5), informes e informes de riesgo se envían en PDF desde la alerta de guardado y desde los modales de detalle. El número emisor se configura y se prueba en Empresa → WhatsApp.
+2. **Firma y sello obligatorios en lo enviado:** nombre, especialidad, CMP, RNE e imagen de la firma. Firma quien registró el documento o, si no tiene credenciales completas, quien lo envía; si ninguno las tiene, no se envía.
+3. **Permiso `whatsapp_enviar`:** habilita o bloquea el envío por rol o por usuario. La migración lo otorga a quienes ya podían enviar.
+4. **Sincronización de permisos:** botón en `/admin/permissions` que registra los permisos nuevos del sistema (`PermissionSyncService`).
+5. **Portal público rediseñado:** SPA con `vue-router`, datos SEO, `sitemap.xml` y pre-registro de pacientes (`/reservar-cita`) que abre el chat de WhatsApp con la solicitud escrita. Sustituye al formulario de contacto y al correo de reservas.
+6. **Consulta de DNI y RUC con Apachiy** en el formulario de historia clínica.
+7. **Reactivación de historias desactivadas** al ingresar un documento ya registrado.
+8. **Radiología con IA de apoyo** (`RADIOLOGY_AI_ENABLED`, apagada por defecto): tablas `radiografia*`, cola propia, permisos y microservicio `ml-service/`.
+9. **Imágenes de exámenes:** corrección de URL y visor ampliable (`ExamImageModal.vue`).
+10. **Fase 0:** base sintética `neumotar_local`, tests de caracterización, `sx:checksum` y contraseñas iniciales aleatorias. Detalle en [`CHANGELOG-fase0.md`](docs/CHANGELOG-fase0.md).
+
+### Versiones 3.3.1 y 3.3.2 (2026-10-21) — PATCH
+
+- Panel `/admin/config` de versionado semántico (`ConfigController`, `AppVersion`, `SemanticVersioningService`).
+- Rediseño de las plantillas PDF de recetas e informes.
 
 ### Versión 3.3.0 (2026-10-20) — Release Asistencial y Frontend Reactivo Avanzado
 
@@ -1083,6 +1175,21 @@ Partiendo de la versión base `3.2.0`, esta entrega incorpora mejoras sustancial
    - Rediseño homogéneo en dos columnas equilibradas de los grupos de filtro y búsqueda en los módulos principales de la plataforma.
 6. **Actualización de Versión en Plantilla Principal:**
    - Indicador visual dinámico (`v{{ \App\Models\AppVersion::latestVersion() }} • SPA`) en el pie de página (`resources/views/partials/footer.blade.php`).
+
+---
+
+## 11. Limitaciones Conocidas
+
+Verificadas en el código de la versión 3.4.0:
+
+1. **Credenciales fijas en informes impresos:** los informes y riesgos muestran CMP 60432 / RNE 39261 si quien imprime no tiene los suyos, junto al nombre de esa persona.
+2. **Imágenes de pacientes en disco público:** `storage/app/public/img/pacientes` es accesible sin sesión a quien conozca la URL. Plan de corrección en [`hardening-archivos-pacientes.md`](docs/hardening-archivos-pacientes.md).
+3. **Contraseña por defecto:** un usuario creado desde el panel sin contraseña recibe `password`.
+4. **Instalación desde cero:** la migración `2026_10_21_170658` necesita el usuario 1; hay que migrar, sembrar y volver a migrar.
+5. **Modelo de IA de prueba:** el microservicio de radiología no incluye un modelo clínico.
+6. **Errores al guardar:** un examen sin `imc` y un control con fármacos sin indicaciones responden 500.
+7. **Tests:** 347 correctos y 10 fallidos el 2026-12-28; los 10 ya fallaban antes de los últimos cambios (radiología, 7; vistas de categorías, fármacos y presentaciones, 3).
+8. **Código sin uso:** `SummaryService`, los paquetes `netflie/whatsapp-cloud-api` y `php-ai/php-ml`, y los modelos `Profile` y `UbigeoDistrict`, que apuntan a tablas inexistentes.
 
 ---
 
