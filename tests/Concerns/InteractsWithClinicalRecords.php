@@ -27,7 +27,7 @@ trait InteractsWithClinicalRecords
 
         app(PermissionRegistrar::class)->forgetCachedPermissions();
 
-        $user = User::factory()->create();
+        $user = User::factory()->create(['email' => uniqid('', true).'@example.test']);
         $user->assignRole($role);
 
         return $user;

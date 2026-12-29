@@ -244,7 +244,6 @@ const doPrint = () => {
                         v-if="detailData?.whatsapp"
                         :key="detailData.whatsapp.url"
                         :options="detailData.whatsapp"
-                        :signature="includeSignature"
                     />
 
                     <!-- FOOTER -->
@@ -271,7 +270,7 @@ const doPrint = () => {
                                     for="reportSignatureCheck"
                                     style="font-size: 0.88rem;"
                                 >
-                                    Incluir firma digital
+                                    Imprimir con firma digital
                                 </label>
                             </div>
 

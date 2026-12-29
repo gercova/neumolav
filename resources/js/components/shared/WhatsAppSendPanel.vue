@@ -1,20 +1,15 @@
 <script setup>
 import { onBeforeUnmount, ref } from 'vue';
-import { sendWhatsAppDocument } from '@/composables/useWhatsAppSend';
+import { SIGNER_MISSING, sendWhatsAppDocument, signerText } from '@/composables/useWhatsAppSend';
 
 const props = defineProps({
-    // Opciones que entrega el backend: { url, phone, configured, can_sign }
+    // Opciones que entrega el backend: { url, phone, configured, signer }
     options: {
         type: Object,
         required: true,
     },
     // El documento tiene versiones A4 y A5
     withFormat: {
-        type: Boolean,
-        default: false,
-    },
-    // Casilla "Incluir firma digital" del modal
-    signature: {
         type: Boolean,
         default: false,
     },
@@ -36,7 +31,6 @@ const send = async () => {
     const response = await sendWhatsAppDocument(props.options.url, {
         telefono: phone.value,
         formato: props.withFormat ? format.value : null,
-        firma: props.signature,
     });
     sending.value = false;
     result.value = response;
@@ -49,6 +43,9 @@ const send = async () => {
     <div class="border-top px-4 py-2 flex-shrink-0" data-wa-panel>
         <p v-if="!options.configured" class="small text-muted mb-0">
             <i class="bi bi-whatsapp"></i> Para enviar por WhatsApp, configure el número en Empresa &rarr; WhatsApp.
+        </p>
+        <p v-else-if="!options.signer" class="small text-muted mb-0" data-wa-unsigned>
+            <i class="bi bi-whatsapp"></i> {{ SIGNER_MISSING }}
         </p>
         <template v-else>
             <button
@@ -94,9 +91,7 @@ const send = async () => {
                 </div>
                 <small class="form-text text-muted">
                     Es el número del paciente; puede escribir otro. Para otros países use + y código de país.
-                    <template v-if="!withFormat">
-                        Se enviará {{ signature ? 'con' : 'sin' }} firma digital, según la casilla de abajo.
-                    </template>
+                    {{ signerText(options.signer) }}
                 </small>
                 <div role="status" class="small mt-1" :class="result?.success ? 'text-success' : 'text-danger'">
                     {{ result?.message }}

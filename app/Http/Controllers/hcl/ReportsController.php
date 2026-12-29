@@ -17,7 +17,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\Response;
 
 class ReportsController extends Controller
 {
@@ -31,6 +31,7 @@ class ReportsController extends Controller
         $this->middleware('permission:informe_crear')->only('add', 'store');
         $this->middleware('permission:informe_actualizar')->only('edit', 'store');
         $this->middleware('permission:informe_ver|informe_crear|informe_actualizar')->only('sendWhatsApp');
+        $this->middleware('permission:whatsapp_enviar')->only('sendWhatsApp');
         $this->middleware('permission:informe_borrar')->only('destroy', 'destroyDiagnosticReport');
     }
 
@@ -271,17 +272,17 @@ class ReportsController extends Controller
 
     public function printReport(Request $request, Report $rp)
     {
+        $us = Auth::user() ?? (! empty($rp->id_user) ? User::find($rp->id_user) : null);
+
+        return $this->documentPdf($rp, $us, $request->boolean('signature', false));
+    }
+
+    private function documentPdf(Report $rp, ?User $us, bool $withSignature): Response
+    {
         $hc = DB::select('CALL PA_getMedicalHistoryByReport(?)', [$rp->id]);
         $dx = DB::select('CALL PA_getDiagnosticByReport(?)', [$rp->id]);
-        $us = Auth::user() ?? (! empty($rp->id_user) ? User::find($rp->id_user) : null);
         $en = Enterprise::findOrFail(1);
-        $withSignature = $request->boolean('signature', false);
-        $signatureBase64 = null;
-        if ($withSignature && $us && $us->firma_digital && Storage::disk('public')->exists($us->firma_digital)) {
-            $mime = Storage::disk('public')->mimeType($us->firma_digital) ?: 'image/png';
-            $data = Storage::disk('public')->get($us->firma_digital);
-            $signatureBase64 = 'data:'.$mime.';base64,'.base64_encode($data);
-        }
+        $signatureBase64 = $withSignature ? $us?->signatureDataUri() : null;
 
         $pdf = PDF::loadView('hcl.reports.pdf', compact('hc', 'dx', 'rp', 'us', 'en', 'withSignature', 'signatureBase64'))
             ->setPaper('a4')
@@ -302,8 +303,6 @@ class ReportsController extends Controller
 
     public function sendWhatsApp(WhatsAppNumberValidate $request, Report $rp): JsonResponse
     {
-        $request->merge(['signature' => $request->boolean('firma')]);
-
-        return $this->sendWhatsAppDocument($request, $rp, $this->printReport($request, $rp), "informe-neumologico-{$rp->id}.pdf", 'informe neumológico');
+        return $this->sendWhatsAppDocument($request, $rp, fn (User $signer): Response => $this->documentPdf($rp, $signer, true), "informe-neumologico-{$rp->id}.pdf", 'informe neumológico');
     }
 }

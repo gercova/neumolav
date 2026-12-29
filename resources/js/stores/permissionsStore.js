@@ -12,6 +12,7 @@ export const usePermissionsStore = defineStore('permissions', {
         search: '',
         loading: false,
         submitting: false,
+        syncing: false,
         permissions: {
             create: false,
             update: false,
@@ -164,6 +165,20 @@ export const usePermissionsStore = defineStore('permissions', {
                 return { success: false, error };
             } finally {
                 this.submitting = false;
+            }
+        },
+
+        async syncPermissions() {
+            if (this.syncing) return;
+            this.syncing = true;
+            try {
+                const { data } = await axios.post(`${API()}/permissions/sync`);
+                window.alertNotify?.(data.type, data.messages);
+                await this.fetchPage(1);
+            } catch (error) {
+                window.alertNotify?.('error', 'No se pudieron sincronizar los permisos.');
+            } finally {
+                this.syncing = false;
             }
         },
 

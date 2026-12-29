@@ -327,8 +327,8 @@
                 <h1>{{ $en->nombre_comercial }}</h1>
                 <p class="slogan">{{ $en->slogan }}</p>
                 <div class="legal-info">
-                    <p><b>{{ $en->representante_legal }} - Médico Neumólogo</b></p>
-                    <p>CMP: 60432 | RNE: 39261</p>
+                    <p><b>{{ $signer ? $signer->name . ' - ' . $signer->specialty_name : $en->representante_legal . ' - Médico Neumólogo' }}</b></p>
+                    <p>CMP: {{ $signer ? $signer->cmp : '60432' }} | RNE: {{ $signer ? $signer->rne : '39261' }}</p>
                     <p class="compact-text">Dirección: {{ $en->direccion }}, {{ $en->ubigeo }}</p>
                 </div>
             </div>
@@ -377,6 +377,7 @@
                 <p class="compact-text">• Cumplir con el tratamiento completo • No automedicarse • Asistir a controles
                     programados • Consultar en caso de efectos adversos</p>
             </div>
+            @include('hcl.partials.signature-stamp')
         </div>
         <div class="footer">
             <div class="footer-content">

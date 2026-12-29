@@ -41,7 +41,7 @@ class ExamsStoreCharacterizationTest extends TestCase
         $diagnosticIds = DiagnosticFactory::new()->count(2)->create()->pluck('id')->all();
         $drugIds = Drug::query()->orderBy('id')->limit(2)->pluck('id')->all();
 
-        $response = $this->actingAs($this->clinicianWith(self::PERMISSIONS))
+        $response = $this->actingAs($this->clinicianWith([...self::PERMISSIONS, 'whatsapp_enviar']))
             ->post('/admin/exams/store', $this->payload($patient, [
                 'typ' => '<i>Sibilancias</i> difusas',
                 'diagnostic_id' => $diagnosticIds,
@@ -63,7 +63,7 @@ class ExamsStoreCharacterizationTest extends TestCase
                 'url' => route('hcl.exams.whatsapp', $exam->id),
                 'phone' => $patient->telefono,
                 'configured' => ! empty(Enterprise::findOrFail(1)->whatsapp),
-                'can_sign' => false,
+                'signer' => null,
             ],
         ]);
 

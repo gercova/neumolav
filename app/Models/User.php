@@ -55,6 +55,31 @@ class User extends Authenticatable
         return null;
     }
 
+    /**
+     * Firma digital incrustable en un PDF.
+     */
+    public function signatureDataUri(): ?string
+    {
+        $disk = Storage::disk('public');
+        if (! $this->firma_digital || ! $disk->exists($this->firma_digital)) {
+            return null;
+        }
+
+        return 'data:'.($disk->mimeType($this->firma_digital) ?: 'image/png').';base64,'.base64_encode($disk->get($this->firma_digital));
+    }
+
+    /**
+     * Nombre, CMP, RNE e imagen de la firma: lo necesario para firmar y sellar un documento.
+     */
+    public function canSignDocuments(): bool
+    {
+        return trim((string) $this->name) !== ''
+            && trim((string) $this->cmp) !== ''
+            && trim((string) $this->rne) !== ''
+            && $this->firma_digital
+            && Storage::disk('public')->exists($this->firma_digital);
+    }
+
     public function getSpecialtyNameAttribute()
     {
         if (is_numeric($this->specialty)) {

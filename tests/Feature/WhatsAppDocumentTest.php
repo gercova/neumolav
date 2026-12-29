@@ -8,13 +8,18 @@ use App\Models\Exam;
 use App\Models\History;
 use App\Models\Report;
 use App\Models\Risk;
+use App\Models\User;
 use App\Services\ApachiyService;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\View;
+use Spatie\Permission\Models\Permission;
 use Tests\Concerns\InteractsWithClinicalRecords;
 use Tests\TestCase;
 
@@ -28,6 +33,7 @@ class WhatsAppDocumentTest extends TestCase
     {
         parent::setUp();
         Http::preventStrayRequests();
+        Storage::fake('public');
         config(['services.apachiy.token' => 'myt_test_token', 'services.apachiy.whatsapp_token' => null, 'services.apachiy.url' => 'https://apachiy.mytems.cloud']);
         Enterprise::findOrFail(1)->update(['whatsapp' => '51900000001']);
         $this->patient = $this->syntheticPatient(['telefono' => '911-222-333']);
@@ -39,10 +45,10 @@ class WhatsAppDocumentTest extends TestCase
     public static function documents(): array
     {
         return [
-            'exam' => ['exams', 'Exam', ['examenes', 'examen_crear'], 'receta-medica-examen-%d-A4.pdf'],
-            'appointment' => ['appointments', 'Appointment', ['controles', 'control_crear'], 'receta-medica-control-%d-A4.pdf'],
-            'report' => ['reports', 'Report', ['informes', 'informe_crear'], 'informe-neumologico-%d.pdf'],
-            'risk' => ['risks', 'Risk', ['riesgos', 'riesgo_crear'], 'informe-de-riesgo-%d.pdf'],
+            'exam' => ['exams', 'Exam', ['examenes', 'examen_crear', 'whatsapp_enviar'], 'receta-medica-examen-%d-A4.pdf'],
+            'appointment' => ['appointments', 'Appointment', ['controles', 'control_crear', 'whatsapp_enviar'], 'receta-medica-control-%d-A4.pdf'],
+            'report' => ['reports', 'Report', ['informes', 'informe_crear', 'whatsapp_enviar'], 'informe-neumologico-%d.pdf'],
+            'risk' => ['risks', 'Risk', ['riesgos', 'riesgo_crear', 'whatsapp_enviar'], 'informe-de-riesgo-%d.pdf'],
         ];
     }
 
@@ -55,10 +61,10 @@ class WhatsAppDocumentTest extends TestCase
     {
         $this->fakeSuccess();
         $record = $this->record($model);
-        $user = $this->clinicianWith($permissions);
+        $user = $this->specialistWith($permissions);
 
         $this->actingAs($user)
-            ->postJson("/admin/{$module}/whatsapp/{$record->id}", ['telefono' => '911-222-333', 'formato' => 'a4', 'firma' => true])
+            ->postJson("/admin/{$module}/whatsapp/{$record->id}", ['telefono' => '911-222-333', 'formato' => 'a4'])
             ->assertOk()->assertJson(['status' => true, 'messages' => 'Documento enviado al +51911222333']);
 
         Http::assertSentCount(1);
@@ -86,8 +92,8 @@ class WhatsAppDocumentTest extends TestCase
         Http::fake();
         $record = $this->record($model);
 
-        foreach ($permissions as $permission) {
-            $this->actingAs($this->clinicianWith([$permission]))
+        foreach ($permissions as $missing) {
+            $this->actingAs($this->specialistWith(array_values(array_diff($permissions, [$missing]))))
                 ->postJson("/admin/{$module}/whatsapp/{$record->id}", ['telefono' => '911222333'])
                 ->assertForbidden();
         }
@@ -97,11 +103,11 @@ class WhatsAppDocumentTest extends TestCase
     public function test_store_offers_whatsapp_with_the_patient_phone(): void
     {
         $risk = $this->record('Risk');
-        $user = $this->clinicianWith(['riesgos', 'riesgo_crear', 'riesgo_actualizar']);
+        $user = $this->clinicianWith(['riesgos', 'riesgo_crear', 'riesgo_actualizar', 'whatsapp_enviar']);
         $payload = ['riskId' => $risk->id] + $risk->toArray();
 
         $this->actingAs($user)->postJson('/admin/risks/store', $payload)->assertOk()->assertJson(['whatsapp' => [
-            'url' => route('hcl.risks.whatsapp', $risk->id), 'phone' => '911-222-333', 'configured' => true, 'can_sign' => false,
+            'url' => route('hcl.risks.whatsapp', $risk->id), 'phone' => '911-222-333', 'configured' => true, 'signer' => null,
         ]]);
 
         Enterprise::findOrFail(1)->update(['whatsapp' => null]);
@@ -116,10 +122,10 @@ class WhatsAppDocumentTest extends TestCase
     public function test_detail_offers_whatsapp_with_the_patient_phone(string $module, string $model, array $permissions): void
     {
         $record = $this->record($model);
-        $user = $this->clinicianWith([$permissions[0], str_replace('_crear', '_ver', $permissions[1])]);
+        $user = $this->clinicianWith([$permissions[0], str_replace('_crear', '_ver', $permissions[1]), 'whatsapp_enviar']);
 
         $this->actingAs($user)->getJson("/admin/{$module}/viewDetail/{$record->id}")->assertOk()->assertJson(['whatsapp' => [
-            'url' => route("hcl.{$module}.whatsapp", $record->id), 'phone' => '911-222-333', 'configured' => true, 'can_sign' => false,
+            'url' => route("hcl.{$module}.whatsapp", $record->id), 'phone' => '911-222-333', 'configured' => true, 'signer' => null,
         ]]);
 
         Enterprise::findOrFail(1)->update(['whatsapp' => null]);
@@ -130,7 +136,7 @@ class WhatsAppDocumentTest extends TestCase
     {
         Http::fake();
         $risk = $this->record('Risk');
-        $user = $this->clinicianWith(['riesgos', 'riesgo_ver']);
+        $user = $this->specialistWith(['riesgos', 'riesgo_ver', 'whatsapp_enviar']);
 
         foreach (['', '042-123456', '999-999-99_'] as $phone) {
             $this->actingAs($user)->postJson("/admin/risks/whatsapp/{$risk->id}", ['telefono' => $phone])
@@ -152,7 +158,7 @@ class WhatsAppDocumentTest extends TestCase
         Http::fake(['*' => Http::response(['success' => false, 'error' => ['code' => $apiCode]], $apiStatus)]);
         $risk = $this->record('Risk');
 
-        $this->actingAs($this->clinicianWith(['riesgos', 'riesgo_ver']))
+        $this->actingAs($this->specialistWith(['riesgos', 'riesgo_ver', 'whatsapp_enviar']))
             ->postJson("/admin/risks/whatsapp/{$risk->id}", ['telefono' => '911222333'])
             ->assertStatus($status)->assertJson(['status' => false, 'code' => $code]);
 
@@ -197,7 +203,7 @@ class WhatsAppDocumentTest extends TestCase
         Http::fake(fn () => throw new ConnectionException('timeout'));
         $risk = $this->record('Risk');
 
-        $this->actingAs($this->clinicianWith(['riesgos', 'riesgo_ver']))
+        $this->actingAs($this->specialistWith(['riesgos', 'riesgo_ver', 'whatsapp_enviar']))
             ->postJson("/admin/risks/whatsapp/{$risk->id}", ['telefono' => '911222333'])
             ->assertStatus(502)->assertJson(['code' => 'unconfirmed']);
     }
@@ -233,6 +239,95 @@ class WhatsAppDocumentTest extends TestCase
         foreach ($cases as $input => $expected) {
             $this->assertSame($expected, ApachiyService::normalizePhone((string) $input), (string) $input);
         }
+    }
+
+    /**
+     * @dataProvider documents
+     *
+     * @param  array<int, string>  $permissions
+     */
+    public function test_document_carries_the_signature_and_stamp_of_its_author(string $module, string $model, array $permissions): void
+    {
+        $this->fakeSuccess();
+        $author = $this->specialistWith([]);
+        $this->actingAs($author);
+        $record = $this->record($model);
+        $assistant = $this->clinicianWith($permissions);
+
+        foreach (['a4', 'a5'] as $format) {
+            $sent = null;
+            View::composer("hcl.{$module}.pdf*", function ($view) use (&$sent): void {
+                $sent = $view;
+            });
+
+            $this->actingAs($assistant)
+                ->postJson("/admin/{$module}/whatsapp/{$record->id}", ['telefono' => '911222333', 'formato' => $format])
+                ->assertOk();
+
+            $html = $sent->render();
+            foreach ([e($author->name), "CMP: {$author->cmp}", $author->rne, $author->signatureDataUri()] as $expected) {
+                $this->assertStringContainsString($expected, $html);
+            }
+            $this->assertStringNotContainsString('60432', $html);
+            $this->assertStringNotContainsString(e($assistant->name), $html);
+        }
+
+        $audit = DB::table('audit_logs')->where(['action' => 'whatsapp', 'module' => $model, 'record_id' => $record->id])->first();
+        $this->assertSame($assistant->id, $audit->user_id);
+        $this->assertSame($author->id, json_decode($audit->new_data, true)['firmante_id']);
+    }
+
+    /**
+     * @dataProvider documents
+     *
+     * @param  array<int, string>  $permissions
+     */
+    public function test_unsigned_documents_are_never_sent(string $module, string $model, array $permissions): void
+    {
+        Http::fake();
+        $sender = $this->specialistWith($permissions);
+        $this->actingAs($sender);
+        $record = $this->record($model);
+        $complete = $sender->only(['cmp', 'rne', 'firma_digital']);
+
+        foreach (['cmp' => null, 'rne' => ' ', 'firma_digital' => 'signatures/no-existe.png'] as $field => $value) {
+            $sender->update([$field => $value] + $complete);
+
+            $this->postJson("/admin/{$module}/whatsapp/{$record->id}", ['telefono' => '911222333'])
+                ->assertStatus(422)->assertJson(['code' => 'signature_missing']);
+        }
+        Http::assertNothingSent();
+    }
+
+    /**
+     * @dataProvider documents
+     *
+     * @param  array<int, string>  $permissions
+     */
+    public function test_whatsapp_is_not_offered_without_its_permission(string $module, string $model, array $permissions): void
+    {
+        $record = $this->record($model);
+        $user = $this->specialistWith([$permissions[0], str_replace('_crear', '_ver', $permissions[1])]);
+
+        $this->actingAs($user)->getJson("/admin/{$module}/viewDetail/{$record->id}")->assertOk()->assertJsonPath('whatsapp', null);
+
+        $user->givePermissionTo(Permission::findOrCreate('whatsapp_enviar', 'web'));
+        $this->getJson("/admin/{$module}/viewDetail/{$record->id}")->assertOk()->assertJsonPath('whatsapp.signer.cmp', $user->cmp);
+    }
+
+    /**
+     * @param  array<int, string>  $permissions
+     */
+    private function specialistWith(array $permissions): User
+    {
+        $user = $this->clinicianWith($permissions);
+        $user->update([
+            'cmp' => (string) random_int(70000, 79999),
+            'rne' => (string) random_int(50000, 59999),
+            'firma_digital' => UploadedFile::fake()->image('firma.png', 200, 80)->store('signatures', 'public'),
+        ]);
+
+        return $user;
     }
 
     private function fakeSuccess(): void
