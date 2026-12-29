@@ -291,7 +291,7 @@
             @endif
             <div class="signature-line" style="width: 240px; border-top: 1px solid #333; margin: 0 auto 4px;"></div>
             <div class="doctor-signature" style="font-size: 11px; line-height: 1.2;">
-                <strong>Dr(a). {{ !empty($us->name) ? $us->name : $en->representante_legal }}</strong><br>
+                <strong>{{ !empty($us->name) ? $us->name : $en->representante_legal }}</strong><br>
                 <span>{{ !empty($us->specialty_name) ? $us->specialty_name : 'Médico Neumólogo' }}</span><br>
                 <span>CMP: {{ !empty($us->cmp) ? $us->cmp : '__________' }} &nbsp;|&nbsp; RNE: {{ !empty($us->rne) ? $us->rne : '__________' }}</span>
             </div>
