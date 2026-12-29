@@ -1,0 +1,35 @@
+name: Integrar en main
+
+# Cada push a cualquier rama se integra en main sin pull request.
+# Si hay conflictos o el código no compila, main no cambia y el flujo falla con el motivo.
+on:
+  push:
+    branches-ignore: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  integrar:
+    if: github.event.deleted == false && github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          coverage: none
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Comprobar e integrar en main
+        env:
+          BRANCH: ${{ github.ref_name }}
+          COMMIT: ${{ github.sha }}
+        run: |
+          cp .github/scripts/merge-to-main.sh "$RUNNER_TEMP/merge-to-main.sh"
+          bash "$RUNNER_TEMP/merge-to-main.sh"
