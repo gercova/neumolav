@@ -10,6 +10,7 @@ use App\Models\History;
 use App\Models\User;
 use App\Services\ApachiyService;
 use Closure;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Collection;
@@ -26,7 +27,9 @@ trait SendsWhatsAppDocuments
      * Datos que necesitan la alerta de guardado y el modal de detalle para ofrecer el envío.
      * Es null si el usuario no tiene permiso para enviar por WhatsApp.
      *
-     * @return array{url: string, phone: string, configured: bool, signer: array{name: string, cmp: string, rne: string}|null}|null
+     * "signers" solo se entrega al administrador, que elige qué especialista firma; "signer" es el propuesto.
+     *
+     * @return array{url: string, phone: string, configured: bool, signer: array{id: int, name: string, cmp: string, rne: string}|null, signers: array<int, array{id: int, name: string, cmp: string, rne: string}>|null}|null
      */
     protected function whatsAppOptions(string $url, Model $record): ?array
     {
@@ -35,22 +38,51 @@ trait SendsWhatsAppDocuments
         }
 
         $signer = $this->documentSigner($record);
+        $details = fn (User $user): array => ['id' => $user->id, 'name' => $user->name, 'cmp' => $user->cmp, 'rne' => $user->rne];
 
         return [
             'url' => $url,
             'phone' => trim((string) History::withTrashed()->find($record->id_historia)?->telefono, ' _-'),
             'configured' => ! empty(Enterprise::find(1)?->whatsapp),
-            'signer' => $signer ? ['name' => $signer->name, 'cmp' => $signer->cmp, 'rne' => $signer->rne] : null,
+            'signer' => $signer ? $details($signer) : null,
+            'signers' => $this->senderIsAdmin() ? $this->selectableSigners($record)->map($details)->all() : null,
         ];
     }
 
     /**
-     * Profesional que firma: quien registró el documento o, si no puede firmar, quien lo envía.
-     * Nunca se completa con credenciales de un tercero.
+     * Profesional que firma si no se elige otro: quien registró el documento o, si no puede firmar,
+     * quien lo envía. El administrador nunca firma: sin un autor que pueda hacerlo, debe elegir especialista.
      */
     private function documentSigner(Model $record): ?User
     {
+        if ($this->senderIsAdmin()) {
+            return $this->selectableSigners($record)->firstWhere('id', $this->authorId($record));
+        }
+
         return $this->responsibleUsers($record)->first(fn (User $user): bool => $user->canSignDocuments());
+    }
+
+    private function senderIsAdmin(): bool
+    {
+        return (bool) Auth::user()?->hasRole('administrador');
+    }
+
+    /**
+     * Especialistas con nombre, CMP, RNE y firma, más quien registró el documento si también los tiene.
+     *
+     * @return Collection<int, User>
+     */
+    private function selectableSigners(Model $record): Collection
+    {
+        return User::query()
+            ->where(fn (Builder $query) => $query
+                ->whereHas('roles', fn (Builder $role) => $role->where('name', 'especialista'))
+                ->orWhere('id', $this->authorId($record)))
+            ->whereDoesntHave('roles', fn (Builder $role) => $role->where('name', 'administrador'))
+            ->orderBy('name')
+            ->get()
+            ->filter(fn (User $user): bool => $user->canSignDocuments())
+            ->values();
     }
 
     /**
@@ -67,12 +99,17 @@ trait SendsWhatsAppDocuments
      */
     private function responsibleUsers(Model $record): Collection
     {
-        $authorId = AuditLog::query()
+        $authorId = $this->authorId($record);
+
+        return collect([$authorId ? User::find($authorId) : null, Auth::user()])->filter()->values();
+    }
+
+    private function authorId(Model $record): ?int
+    {
+        return AuditLog::query()
             ->where(['action' => 'create', 'module' => class_basename($record), 'record_id' => $record->id])
             ->oldest('id')
             ->value('user_id');
-
-        return collect([$authorId ? User::find($authorId) : null, Auth::user()])->filter()->values();
     }
 
     /**
@@ -85,7 +122,19 @@ trait SendsWhatsAppDocuments
         string $filename,
         string $documentName
     ): JsonResponse {
-        $signer = $this->documentSigner($record);
+        $signerId = $request->validated('firmante_id');
+        abort_if($signerId && ! $this->senderIsAdmin(), 403, 'Solo el administrador puede elegir quién firma.');
+
+        $signer = $signerId
+            ? $this->selectableSigners($record)->firstWhere('id', (int) $signerId)
+            : $this->documentSigner($record);
+        if (! $signer && $this->senderIsAdmin()) {
+            return response()->json([
+                'status' => false,
+                'code' => 'signer_required',
+                'messages' => 'No se envió: seleccione un especialista que tenga CMP, RNE y firma digital.',
+            ], 422);
+        }
         if (! $signer) {
             return response()->json([
                 'status' => false,

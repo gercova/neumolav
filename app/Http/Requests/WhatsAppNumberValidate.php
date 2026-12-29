@@ -25,6 +25,7 @@ class WhatsAppNumberValidate extends FormRequest
                 }
             }],
             'formato' => 'nullable|in:a4,a5',
+            'firmante_id' => 'nullable|integer',
         ];
     }
 
@@ -34,6 +35,7 @@ class WhatsAppNumberValidate extends FormRequest
             'telefono.required' => 'Ingrese el número de WhatsApp.',
             'telefono.max' => 'El número de WhatsApp es demasiado largo.',
             'formato.in' => 'El formato debe ser A4 o A5.',
+            'firmante_id.integer' => 'Seleccione un especialista de la lista.',
         ];
     }
 

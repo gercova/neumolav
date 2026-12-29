@@ -63,7 +63,7 @@ class ExamsStoreCharacterizationTest extends TestCase
                 'url' => route('hcl.exams.whatsapp', $exam->id),
                 'phone' => $patient->telefono,
                 'configured' => ! empty(Enterprise::findOrFail(1)->whatsapp),
-                'signer' => null,
+                'signer' => null, 'signers' => null,
             ],
         ]);
 

@@ -50,7 +50,7 @@ class AppointmentsStoreCharacterizationTest extends TestCase
                 'url' => route('hcl.appointments.whatsapp', $appointment->id),
                 'phone' => $patient->telefono,
                 'configured' => ! empty(Enterprise::findOrFail(1)->whatsapp),
-                'signer' => null,
+                'signer' => null, 'signers' => null,
             ],
             'print_a4' => route('hcl.appointments.print', [$appointment->id, 'a4']),
         ]);

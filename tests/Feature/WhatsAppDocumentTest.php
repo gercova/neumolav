@@ -20,6 +20,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\View;
 use Spatie\Permission\Models\Permission;
+use Spatie\Permission\Models\Role;
 use Tests\Concerns\InteractsWithClinicalRecords;
 use Tests\TestCase;
 
@@ -315,6 +316,72 @@ class WhatsAppDocumentTest extends TestCase
         $this->getJson("/admin/{$module}/viewDetail/{$record->id}")->assertOk()->assertJsonPath('whatsapp.signer.cmp', $user->cmp);
     }
 
+    /**
+     * @dataProvider documents
+     *
+     * @param  array<int, string>  $permissions
+     */
+    public function test_admin_sends_with_the_chosen_specialist(string $module, string $model, array $permissions): void
+    {
+        $this->fakeSuccess();
+        $admin = $this->userWithRole('administrador', $this->specialistWith([...$permissions, str_replace('_crear', '_ver', $permissions[1])]));
+        $author = $this->userWithRole('especialista', $this->specialistWith([]));
+        $chosen = $this->userWithRole('especialista', $this->specialistWith([]));
+        $incomplete = $this->userWithRole('especialista', $this->specialistWith([]));
+        $incomplete->update(['rne' => null]);
+        $notSpecialist = $this->specialistWith([]);
+        $url = "/admin/{$module}/whatsapp/%d";
+
+        $unsigned = $this->record($model);
+        $this->actingAs($author);
+        $record = $this->record($model);
+        $this->actingAs($admin);
+
+        $options = $this->getJson("/admin/{$module}/viewDetail/{$record->id}")->assertOk()->json('whatsapp');
+        $this->assertSame($author->id, $options['signer']['id']);
+        $ids = array_column($options['signers'], 'id');
+        $this->assertEmpty(array_diff([$author->id, $chosen->id], $ids));
+        $this->assertEmpty(array_intersect([$admin->id, $incomplete->id, $notSpecialist->id], $ids));
+        $this->assertNull($this->getJson("/admin/{$module}/viewDetail/{$unsigned->id}")->assertOk()->json('whatsapp.signer'));
+
+        $this->postJson(sprintf($url, $unsigned->id), ['telefono' => '911222333'])
+            ->assertStatus(422)->assertJson(['code' => 'signer_required']);
+        foreach ([$admin, $incomplete, $notSpecialist] as $invalid) {
+            $this->postJson(sprintf($url, $record->id), ['telefono' => '911222333', 'firmante_id' => $invalid->id])
+                ->assertStatus(422)->assertJson(['code' => 'signer_required']);
+        }
+        Http::assertNothingSent();
+
+        $sent = null;
+        View::composer("hcl.{$module}.pdf*", function ($view) use (&$sent): void {
+            $sent = $view;
+        });
+        $this->postJson(sprintf($url, $record->id), ['telefono' => '911222333', 'firmante_id' => $chosen->id])->assertOk();
+        Http::assertSentCount(1);
+
+        $html = $sent->render();
+        foreach ([e($chosen->name), "CMP: {$chosen->cmp}", $chosen->rne, $chosen->signatureImage()['src']] as $expected) {
+            $this->assertStringContainsString($expected, $html);
+        }
+        $this->assertStringNotContainsString("CMP: {$admin->cmp}", $html);
+
+        $audit = DB::table('audit_logs')->where(['action' => 'whatsapp', 'module' => $model, 'record_id' => $record->id])->first();
+        $this->assertSame($admin->id, $audit->user_id);
+        $this->assertSame($chosen->id, json_decode($audit->new_data, true)['firmante_id']);
+    }
+
+    public function test_only_the_admin_can_choose_who_signs(): void
+    {
+        Http::fake();
+        $record = $this->record('Risk');
+        $other = $this->userWithRole('especialista', $this->specialistWith([]));
+
+        $this->actingAs($this->userWithRole('especialista', $this->specialistWith(['riesgos', 'riesgo_ver', 'whatsapp_enviar'])));
+        $this->assertNull($this->getJson("/admin/risks/viewDetail/{$record->id}")->assertOk()->json('whatsapp.signers'));
+        $this->postJson("/admin/risks/whatsapp/{$record->id}", ['telefono' => '911222333', 'firmante_id' => $other->id])->assertForbidden();
+        Http::assertNothingSent();
+    }
+
     public function test_signature_is_trimmed_to_its_ink(): void
     {
         foreach ([[255, 255, 255, 127], [255, 255, 255, 0]] as $background) {
@@ -379,6 +446,11 @@ class WhatsAppDocumentTest extends TestCase
         ]);
 
         return $user;
+    }
+
+    private function userWithRole(string $role, User $user): User
+    {
+        return $user->assignRole(Role::findOrCreate($role, 'web'));
     }
 
     private function fakeSuccess(): void

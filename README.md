@@ -323,7 +323,7 @@ A través de la ruta `/admin/profile` (`UsersController@profile` y `updateProfil
 - **Colegiatura Médica (CMP):** Número oficial del Colegio Médico del Perú.
 - **Registro Nacional de Especialista (RNE):** Acreditación como especialista en Neumología o Medicina Respiratoria.
 - **Firma Digitalizada (`firma_digital`):** Archivo gráfico de alta resolución almacenado en disco seguro (`storage/app/public/signatures/`) que se usa así:
-  - **Por WhatsApp:** obligatoria en todos los documentos. Firma quien registró el documento o, si no tiene CMP, RNE e imagen de firma, quien lo envía. Si ninguno los tiene, no se envía.
+  - **Por WhatsApp:** obligatoria en todos los documentos. Firma quien registró el documento o, si no tiene CMP, RNE e imagen de firma, quien lo envía. Si ninguno los tiene, no se envía. El administrador elige al especialista que firma, entre los que tienen los datos completos.
   - **Impresión:** opcional en informes y riesgos; las recetas impresas no la incluyen.
 
 ### 6.5 Trazabilidad y Auditoría Transaccional (`AuditLogTrait`)
@@ -629,7 +629,7 @@ El proyecto se gestiona bajo el estándar **Semantic Versioning 2.0.0** (`MAJOR.
 Reúne todo lo incorporado desde la 3.3.2.
 
 1. **Envío de documentos por WhatsApp (Apachiy):** recetas de exámenes y controles (A4/A5), informes e informes de riesgo se envían en PDF desde la alerta de guardado y desde los modales de detalle. El número emisor se configura y se prueba en Empresa → WhatsApp.
-2. **Firma y sello obligatorios en lo enviado:** nombre, especialidad, CMP, RNE e imagen de la firma. Firma quien registró el documento o, si no tiene credenciales completas, quien lo envía; si ninguno las tiene, no se envía.
+2. **Firma y sello obligatorios en lo enviado:** nombre, especialidad, CMP, RNE e imagen de la firma. Firma quien registró el documento o, si no tiene credenciales completas, quien lo envía; si ninguno las tiene, no se envía. El administrador elige al especialista que firma.
 3. **Permiso `whatsapp_enviar`:** habilita o bloquea el envío por rol o por usuario. La migración lo otorga a quienes ya podían enviar.
 4. **Sincronización de permisos:** botón en `/admin/permissions` que registra los permisos nuevos del sistema (`PermissionSyncService`).
 5. **Portal público rediseñado:** SPA con `vue-router`, datos SEO, `sitemap.xml` y pre-registro de pacientes (`/reservar-cita`) que abre el chat de WhatsApp con la solicitud escrita. Sustituye al formulario de contacto y al correo de reservas.

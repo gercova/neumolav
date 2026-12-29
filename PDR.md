@@ -346,7 +346,7 @@ En la gestión de usuarios y en el perfil personal del facultativo (`/admin/prof
 | Recetas (exámenes y controles) | Sin firma; membrete con nombre, CMP y RNE de quien registró la receta o, si no tiene CMP, de quien la imprime. Si ninguno lo tiene, en blanco | Firma y sello obligatorios |
 | Informes y riesgo quirúrgico | Nombre, CMP y RNE del usuario que imprime, en blanco los que le falten; firma opcional, también suya | Firma y sello obligatorios |
 
-En los envíos firma quien registró el documento; si no puede firmar, quien lo envía. Si ninguno tiene credenciales completas, el servidor responde `422 signature_missing` y no envía nada.
+En los envíos firma quien registró el documento; si no puede firmar, quien lo envía. Si ninguno tiene credenciales completas, el servidor responde `422 signature_missing` y no envía nada. Un administrador nunca firma: elige a un especialista con nombre, CMP, RNE y firma (se propone a quien registró el documento), y la auditoría guarda quién envió y quién firmó. Sin un especialista válido, responde `422 signer_required`; si otro usuario intenta elegir firmante, `403`.
 
 ### 3.4 Trazabilidad y Auditoría Transaccional Inmutable (`AuditLogTrait`)
 El sistema implementa el trait [`app/Traits/AuditLogTrait.php`](app/Traits/AuditLogTrait.php) en los modelos clínicos, de catálogo y de seguridad (columna «Rasgos» de la sección 6). Intercepta automáticamente los eventos de Eloquent:
@@ -1131,7 +1131,7 @@ El proyecto adopta **Semantic Versioning 2.0.0** (`MAJOR.MINOR.PATCH`). A contin
 Reúne todo lo incorporado desde la 3.3.2.
 
 1. **Envío de documentos por WhatsApp (Apachiy):** recetas de exámenes y controles (A4/A5), informes e informes de riesgo se envían en PDF desde la alerta de guardado y desde los modales de detalle. El número emisor se configura y se prueba en Empresa → WhatsApp.
-2. **Firma y sello obligatorios en lo enviado:** nombre, especialidad, CMP, RNE e imagen de la firma. Firma quien registró el documento o, si no tiene credenciales completas, quien lo envía; si ninguno las tiene, no se envía.
+2. **Firma y sello obligatorios en lo enviado:** nombre, especialidad, CMP, RNE e imagen de la firma. Firma quien registró el documento o, si no tiene credenciales completas, quien lo envía; si ninguno las tiene, no se envía. El administrador elige al especialista que firma.
 3. **Permiso `whatsapp_enviar`:** habilita o bloquea el envío por rol o por usuario. La migración lo otorga a quienes ya podían enviar.
 4. **Sincronización de permisos:** botón en `/admin/permissions` que registra los permisos nuevos del sistema (`PermissionSyncService`).
 5. **Portal público rediseñado:** SPA con `vue-router`, datos SEO, `sitemap.xml` y pre-registro de pacientes (`/reservar-cita`) que abre el chat de WhatsApp con la solicitud escrita. Sustituye al formulario de contacto y al correo de reservas.
