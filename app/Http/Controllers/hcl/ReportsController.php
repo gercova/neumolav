@@ -282,9 +282,9 @@ class ReportsController extends Controller
         $hc = DB::select('CALL PA_getMedicalHistoryByReport(?)', [$rp->id]);
         $dx = DB::select('CALL PA_getDiagnosticByReport(?)', [$rp->id]);
         $en = Enterprise::findOrFail(1);
-        $signatureBase64 = $withSignature ? $us?->signatureDataUri() : null;
+        $signature = $withSignature ? $us?->signatureImage() : null;
 
-        $pdf = PDF::loadView('hcl.reports.pdf', compact('hc', 'dx', 'rp', 'us', 'en', 'withSignature', 'signatureBase64'))
+        $pdf = PDF::loadView('hcl.reports.pdf', compact('hc', 'dx', 'rp', 'us', 'en', 'signature'))
             ->setPaper('a4')
             ->setOptions([
                 'margin-top' => 0.5,

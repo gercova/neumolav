@@ -284,10 +284,8 @@
 
         <!-- Firma y Sello -->
         <div class="signature-area no-break" style="margin-top: 30px; text-align: center;">
-            @if(!empty($withSignature) && !empty($signatureBase64))
-                <div style="margin-bottom: -15px;">
-                    <img src="{{ $signatureBase64 }}" style="max-height: 75px; max-width: 220px;" alt="Firma Digital">
-                </div>
+            @if ($signature)
+                @include('hcl.partials.signature-image')
             @else
                 <div style="height: 50px;"></div>
             @endif

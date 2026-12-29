@@ -223,9 +223,9 @@ class RisksController extends Controller
     {
         $hc = DB::select('CALL PA_getMedicalHistoryByRisk(?)', [$rk->id]);
         $en = Enterprise::findOrFail(1);
-        $signatureBase64 = $withSignature ? $us?->signatureDataUri() : null;
+        $signature = $withSignature ? $us?->signatureImage() : null;
 
-        $pdf = PDF::loadView('hcl.risks.pdf', compact('hc', 'rk', 'us', 'en', 'withSignature', 'signatureBase64'))
+        $pdf = PDF::loadView('hcl.risks.pdf', compact('hc', 'rk', 'us', 'en', 'signature'))
             ->setPaper('a4')
             ->setOptions([
                 'margin-top' => 0.5,

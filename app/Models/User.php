@@ -59,16 +59,53 @@ class User extends Authenticatable
     }
 
     /**
-     * Firma digital incrustable en un PDF.
+     * Firma digital incrustable en un PDF, sin el margen vacío que la rodea.
+     *
+     * @return array{src: string, width: int, height: int}|null
      */
-    public function signatureDataUri(): ?string
+    public function signatureImage(): ?array
     {
         $disk = Storage::disk('public');
         if (! $this->firma_digital || ! $disk->exists($this->firma_digital)) {
             return null;
         }
 
-        return 'data:'.($disk->mimeType($this->firma_digital) ?: 'image/png').';base64,'.base64_encode($disk->get($this->firma_digital));
+        $contents = $this->trimImage($disk->get($this->firma_digital));
+        $size = @getimagesizefromstring($contents);
+
+        return [
+            'src' => 'data:'.($size['mime'] ?? 'image/png').';base64,'.base64_encode($contents),
+            'width' => $size[0] ?? 200,
+            'height' => $size[1] ?? 105,
+        ];
+    }
+
+    /**
+     * Recorta el borde del color de la esquina. Devuelve la imagen original si no se puede
+     * recortar o si es demasiado grande para procesarla en memoria.
+     */
+    private function trimImage(string $contents): string
+    {
+        $size = @getimagesizefromstring($contents);
+        if (! $size || $size[0] * $size[1] > 12_000_000) {
+            return $contents;
+        }
+        $image = @imagecreatefromstring($contents);
+        if (! $image) {
+            return $contents;
+        }
+
+        imagepalettetotruecolor($image);
+        $trimmed = imagecropauto($image, IMG_CROP_THRESHOLD, 1.0, imagecolorat($image, 0, 0));
+        if (! $trimmed) {
+            return $contents;
+        }
+
+        imagesavealpha($trimmed, true);
+        ob_start();
+        imagepng($trimmed);
+
+        return ob_get_clean();
     }
 
     /**

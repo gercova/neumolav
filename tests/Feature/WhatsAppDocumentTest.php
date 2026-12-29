@@ -265,7 +265,7 @@ class WhatsAppDocumentTest extends TestCase
                 ->assertOk();
 
             $html = $sent->render();
-            foreach ([e($author->name), "CMP: {$author->cmp}", $author->rne, $author->signatureDataUri()] as $expected) {
+            foreach ([e($author->name), "CMP: {$author->cmp}", $author->rne, $author->signatureImage()['src']] as $expected) {
                 $this->assertStringContainsString($expected, $html);
             }
             $this->assertStringNotContainsString('60432', $html);
@@ -313,6 +313,29 @@ class WhatsAppDocumentTest extends TestCase
 
         $user->givePermissionTo(Permission::findOrCreate('whatsapp_enviar', 'web'));
         $this->getJson("/admin/{$module}/viewDetail/{$record->id}")->assertOk()->assertJsonPath('whatsapp.signer.cmp', $user->cmp);
+    }
+
+    public function test_signature_is_trimmed_to_its_ink(): void
+    {
+        foreach ([[255, 255, 255, 127], [255, 255, 255, 0]] as $background) {
+            $image = imagecreatetruecolor(400, 300);
+            imagealphablending($image, false);
+            imagesavealpha($image, true);
+            imagefill($image, 0, 0, imagecolorallocatealpha($image, ...$background));
+            imagefilledrectangle($image, 100, 50, 299, 149, imagecolorallocate($image, 0, 0, 0));
+            ob_start();
+            imagepng($image);
+            Storage::disk('public')->put('signatures/margen.png', ob_get_clean());
+
+            $signature = (new User(['firma_digital' => 'signatures/margen.png']))->signatureImage();
+
+            $this->assertSame([200, 100], [$signature['width'], $signature['height']]);
+            $this->assertStringStartsWith('data:image/png;base64,', $signature['src']);
+        }
+
+        Storage::disk('public')->put('signatures/danada.png', 'no es una imagen');
+        $this->assertNotNull((new User(['firma_digital' => 'signatures/danada.png']))->signatureImage());
+        $this->assertNull((new User(['firma_digital' => 'signatures/inexistente.png']))->signatureImage());
     }
 
     /**
