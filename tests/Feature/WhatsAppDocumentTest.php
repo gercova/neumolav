@@ -316,6 +316,34 @@ class WhatsAppDocumentTest extends TestCase
     }
 
     /**
+     * @testWith ["reports", "Report", ["informes", "informe_ver"]]
+     *           ["risks", "Risk", ["riesgos", "riesgo_ver"]]
+     *
+     * @param  array<int, string>  $permissions
+     */
+    public function test_printed_report_never_shows_fixed_credentials(string $module, string $model, array $permissions): void
+    {
+        $record = $this->record($model);
+        $printed = null;
+        View::composer("hcl.{$module}.pdf", function ($view) use (&$printed): void {
+            $printed = $view;
+        });
+
+        foreach ([['71234', '51234'], ['71234', null], [null, null]] as [$cmp, $rne]) {
+            $user = $this->clinicianWith($permissions);
+            $user->update(['cmp' => $cmp, 'rne' => $rne]);
+
+            $this->actingAs($user)->get("/admin/{$module}/print/{$record->id}")->assertOk();
+            $html = preg_replace('/(\s|&nbsp;)+/', ' ', $printed->render());
+
+            $this->assertSame(2, substr_count($html, 'CMP: '.($cmp ?? '__________').' | RNE: '.($rne ?? '__________')));
+            $this->assertStringContainsString(e($user->name), $html);
+            $this->assertStringNotContainsString('60432', $html);
+            $this->assertStringNotContainsString('39261', $html);
+        }
+    }
+
+    /**
      * @param  array<int, string>  $permissions
      */
     private function specialistWith(array $permissions): User

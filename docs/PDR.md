@@ -344,7 +344,7 @@ En la gestión de usuarios y en el perfil personal del facultativo (`/admin/prof
 | Documento | Impreso | Enviado por WhatsApp |
 | :--- | :--- | :--- |
 | Recetas (exámenes y controles) | Sin firma; membrete con nombre, CMP y RNE de quien registró la receta o, si no tiene CMP, de quien la imprime. Si ninguno lo tiene, en blanco | Firma y sello obligatorios |
-| Informes y riesgo quirúrgico | Firma opcional, del usuario que imprime | Firma y sello obligatorios |
+| Informes y riesgo quirúrgico | Nombre, CMP y RNE del usuario que imprime, en blanco los que le falten; firma opcional, también suya | Firma y sello obligatorios |
 
 En los envíos firma quien registró el documento; si no puede firmar, quien lo envía. Si ninguno tiene credenciales completas, el servidor responde `422 signature_missing` y no envía nada.
 
@@ -1182,14 +1182,13 @@ Partiendo de la versión base `3.2.0`, esta entrega incorpora mejoras sustancial
 
 Verificadas en el código de la versión 3.4.0:
 
-1. **Credenciales fijas en informes impresos:** los informes y riesgos muestran CMP 60432 / RNE 39261 si quien imprime no tiene los suyos, junto al nombre de esa persona.
-2. **Imágenes de pacientes en disco público:** `storage/app/public/img/pacientes` es accesible sin sesión a quien conozca la URL. Plan de corrección en [`hardening-archivos-pacientes.md`](hardening-archivos-pacientes.md).
-3. **Contraseña por defecto:** un usuario creado desde el panel sin contraseña recibe `password`.
-4. **Instalación desde cero:** la migración `2026_10_21_170658` necesita el usuario 1; hay que migrar, sembrar y volver a migrar.
-5. **Modelo de IA de prueba:** el microservicio de radiología no incluye un modelo clínico.
-6. **Errores al guardar:** un examen sin `imc` y un control con fármacos sin indicaciones responden 500.
-7. **Tests:** 347 correctos y 10 fallidos el 2026-12-28; los 10 ya fallaban antes de los últimos cambios (radiología, 7; vistas de categorías, fármacos y presentaciones, 3).
-8. **Código sin uso:** `SummaryService`, los paquetes `netflie/whatsapp-cloud-api` y `php-ai/php-ml`, y los modelos `Profile` y `UbigeoDistrict`, que apuntan a tablas inexistentes.
+1. **Imágenes de pacientes en disco público:** `storage/app/public/img/pacientes` es accesible sin sesión a quien conozca la URL. Plan de corrección en [`hardening-archivos-pacientes.md`](hardening-archivos-pacientes.md).
+2. **Contraseña por defecto:** un usuario creado desde el panel sin contraseña recibe `password`.
+3. **Instalación desde cero:** la migración `2026_10_21_170658` necesita el usuario 1; hay que migrar, sembrar y volver a migrar.
+4. **Modelo de IA de prueba:** el microservicio de radiología no incluye un modelo clínico.
+5. **Errores al guardar:** un examen sin `imc` y un control con fármacos sin indicaciones responden 500.
+6. **Tests:** 347 correctos y 10 fallidos el 2026-12-28; los 10 ya fallaban antes de los últimos cambios (radiología, 7; vistas de categorías, fármacos y presentaciones, 3).
+7. **Código sin uso:** `SummaryService`, los paquetes `netflie/whatsapp-cloud-api` y `php-ai/php-ml`, y los modelos `Profile` y `UbigeoDistrict`, que apuntan a tablas inexistentes.
 
 ---
 

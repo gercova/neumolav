@@ -228,8 +228,8 @@
                 <p class="clinic-slogan">{{ $en->slogan }}</p>
                 <p class="doctor-info"><strong>{{ !empty($us->name) ? $us->name : $en->representante_legal }} -
                         {{ !empty($us->specialty_name) ? $us->specialty_name : 'Médico Neumólogo' }}</strong></p>
-                <p class="doctor-credentials">CMP: {{ !empty($us->cmp) ? $us->cmp : '60432' }} | RNE:
-                    {{ !empty($us->rne) ? $us->rne : '39261' }}</p>
+                <p class="doctor-credentials">CMP: {{ !empty($us->cmp) ? $us->cmp : '__________' }} | RNE:
+                    {{ !empty($us->rne) ? $us->rne : '__________' }}</p>
                 <p class="clinic-address">Dirección: {{ $en->direccion }}, {{ $en->ubigeo }}</p>
             </div>
             <div class="patient-info-section">
@@ -310,8 +310,8 @@
             <div class="doctor-signature" style="font-size: 11px; line-height: 1.2;">
                 <strong>Dr(a). {{ !empty($us->name) ? $us->name : $en->representante_legal }}</strong><br>
                 <span>{{ !empty($us->specialty_name) ? $us->specialty_name : 'Médico Neumólogo' }}</span><br>
-                <span>CMP: {{ !empty($us->cmp) ? $us->cmp : '60432' }} &nbsp;|&nbsp; RNE:
-                    {{ !empty($us->rne) ? $us->rne : '39261' }}</span>
+                <span>CMP: {{ !empty($us->cmp) ? $us->cmp : '__________' }} &nbsp;|&nbsp; RNE:
+                    {{ !empty($us->rne) ? $us->rne : '__________' }}</span>
             </div>
         </div>
     </div>
