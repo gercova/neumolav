@@ -370,16 +370,68 @@ class WhatsAppDocumentTest extends TestCase
         $this->assertSame($chosen->id, json_decode($audit->new_data, true)['firmante_id']);
     }
 
-    public function test_only_the_admin_can_choose_who_signs(): void
+    /**
+     * @dataProvider documents
+     *
+     * @param  array<int, string>  $permissions
+     */
+    public function test_any_user_with_the_permission_sends_with_the_chosen_specialist(string $module, string $model, array $permissions): void
     {
-        Http::fake();
+        $this->fakeSuccess();
+        $record = $this->record($model);
+        $chosen = $this->userWithRole('especialista', $this->specialistWith([]));
+        $incomplete = $this->userWithRole('especialista', $this->specialistWith([]));
+        $incomplete->update(['firma_digital' => null]);
+        $notSpecialist = $this->specialistWith([]);
+        $permissions[] = str_replace('_crear', '_ver', $permissions[1]);
+        $assistant = $this->clinicianWith($permissions);
+        $url = "/admin/{$module}/whatsapp/{$record->id}";
+
+        $this->actingAs($assistant);
+        $options = $this->getJson("/admin/{$module}/viewDetail/{$record->id}")->assertOk()->json('whatsapp');
+        $this->assertNull($options['signer']);
+        $this->assertSame([$chosen->id], array_column($options['signers'], 'id'));
+
+        $this->postJson($url, ['telefono' => '911222333'])->assertStatus(422)->assertJson(['code' => 'signer_required']);
+        foreach ([$assistant, $incomplete, $notSpecialist] as $invalid) {
+            $this->postJson($url, ['telefono' => '911222333', 'firmante_id' => $invalid->id])
+                ->assertStatus(422)->assertJson(['code' => 'signer_required']);
+        }
+        Http::assertNothingSent();
+
+        $sent = null;
+        View::composer("hcl.{$module}.pdf*", function ($view) use (&$sent): void {
+            $sent = $view;
+        });
+        $this->postJson($url, ['telefono' => '911222333', 'firmante_id' => $chosen->id])->assertOk();
+        Http::assertSentCount(1);
+
+        $html = $sent->render();
+        foreach ([e($chosen->name), "CMP: {$chosen->cmp}", $chosen->rne, $chosen->signatureImage()['src']] as $expected) {
+            $this->assertStringContainsString($expected, $html);
+        }
+        $this->assertStringNotContainsString(e($assistant->name), $html);
+
+        $audit = DB::table('audit_logs')->where(['action' => 'whatsapp', 'module' => $model, 'record_id' => $record->id])->sole();
+        $this->assertSame($assistant->id, $audit->user_id);
+        $this->assertSame($chosen->id, json_decode($audit->new_data, true)['firmante_id']);
+    }
+
+    public function test_a_specialist_is_proposed_as_signer_but_can_choose_another(): void
+    {
+        $this->fakeSuccess();
         $record = $this->record('Risk');
         $other = $this->userWithRole('especialista', $this->specialistWith([]));
+        $sender = $this->userWithRole('especialista', $this->specialistWith(['riesgos', 'riesgo_ver', 'whatsapp_enviar']));
 
-        $this->actingAs($this->userWithRole('especialista', $this->specialistWith(['riesgos', 'riesgo_ver', 'whatsapp_enviar'])));
-        $this->assertNull($this->getJson("/admin/risks/viewDetail/{$record->id}")->assertOk()->json('whatsapp.signers'));
-        $this->postJson("/admin/risks/whatsapp/{$record->id}", ['telefono' => '911222333', 'firmante_id' => $other->id])->assertForbidden();
-        Http::assertNothingSent();
+        $this->actingAs($sender);
+        $options = $this->getJson("/admin/risks/viewDetail/{$record->id}")->assertOk()->json('whatsapp');
+        $this->assertSame($sender->id, $options['signer']['id']);
+        $this->assertEqualsCanonicalizing([$sender->id, $other->id], array_column($options['signers'], 'id'));
+
+        $this->postJson("/admin/risks/whatsapp/{$record->id}", ['telefono' => '911222333', 'firmante_id' => $other->id])->assertOk();
+        $audit = DB::table('audit_logs')->where(['action' => 'whatsapp', 'module' => 'Risk', 'record_id' => $record->id])->sole();
+        $this->assertSame($other->id, json_decode($audit->new_data, true)['firmante_id']);
     }
 
     public function test_signature_is_trimmed_to_its_ink(): void

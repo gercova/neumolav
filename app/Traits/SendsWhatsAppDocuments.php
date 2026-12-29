@@ -27,9 +27,9 @@ trait SendsWhatsAppDocuments
      * Datos que necesitan la alerta de guardado y el modal de detalle para ofrecer el envío.
      * Es null si el usuario no tiene permiso para enviar por WhatsApp.
      *
-     * "signers" solo se entrega al administrador, que elige qué especialista firma; "signer" es el propuesto.
+     * "signers" son los profesionales que se pueden elegir para firmar; "signer" es el propuesto.
      *
-     * @return array{url: string, phone: string, configured: bool, signer: array{id: int, name: string, cmp: string, rne: string}|null, signers: array<int, array{id: int, name: string, cmp: string, rne: string}>|null}|null
+     * @return array{url: string, phone: string, configured: bool, signer: array{id: int, name: string, cmp: string, rne: string}|null, signers: array<int, array{id: int, name: string, cmp: string, rne: string}>}|null
      */
     protected function whatsAppOptions(string $url, Model $record): ?array
     {
@@ -37,7 +37,8 @@ trait SendsWhatsAppDocuments
             return null;
         }
 
-        $signer = $this->documentSigner($record);
+        $signers = $this->selectableSigners($record);
+        $signer = $this->proposedSigner($signers, $record);
         $details = fn (User $user): array => ['id' => $user->id, 'name' => $user->name, 'cmp' => $user->cmp, 'rne' => $user->rne];
 
         return [
@@ -45,30 +46,24 @@ trait SendsWhatsAppDocuments
             'phone' => trim((string) History::withTrashed()->find($record->id_historia)?->telefono, ' _-'),
             'configured' => ! empty(Enterprise::find(1)?->whatsapp),
             'signer' => $signer ? $details($signer) : null,
-            'signers' => $this->senderIsAdmin() ? $this->selectableSigners($record)->map($details)->all() : null,
+            'signers' => $signers->map($details)->all(),
         ];
     }
 
     /**
      * Profesional que firma si no se elige otro: quien registró el documento o, si no puede firmar,
-     * quien lo envía. El administrador nunca firma: sin un autor que pueda hacerlo, debe elegir especialista.
+     * quien lo envía. Si es null, hay que elegir a un especialista.
+     *
+     * @param  Collection<int, User>  $signers
      */
-    private function documentSigner(Model $record): ?User
+    private function proposedSigner(Collection $signers, Model $record): ?User
     {
-        if ($this->senderIsAdmin()) {
-            return $this->selectableSigners($record)->firstWhere('id', $this->authorId($record));
-        }
-
-        return $this->responsibleUsers($record)->first(fn (User $user): bool => $user->canSignDocuments());
-    }
-
-    private function senderIsAdmin(): bool
-    {
-        return (bool) Auth::user()?->hasRole('administrador');
+        return $signers->firstWhere('id', $this->authorId($record)) ?? $signers->firstWhere('id', Auth::id());
     }
 
     /**
-     * Especialistas con nombre, CMP, RNE y firma, más quien registró el documento si también los tiene.
+     * Especialistas con nombre, CMP, RNE y firma, más quien registró el documento y quien lo envía
+     * si también los tienen. Un administrador nunca firma.
      *
      * @return Collection<int, User>
      */
@@ -77,7 +72,7 @@ trait SendsWhatsAppDocuments
         return User::query()
             ->where(fn (Builder $query) => $query
                 ->whereHas('roles', fn (Builder $role) => $role->where('name', 'especialista'))
-                ->orWhere('id', $this->authorId($record)))
+                ->orWhereIn('id', array_filter([$this->authorId($record), Auth::id()])))
             ->whereDoesntHave('roles', fn (Builder $role) => $role->where('name', 'administrador'))
             ->orderBy('name')
             ->get()
@@ -123,12 +118,11 @@ trait SendsWhatsAppDocuments
         string $documentName
     ): JsonResponse {
         $signerId = $request->validated('firmante_id');
-        abort_if($signerId && ! $this->senderIsAdmin(), 403, 'Solo el administrador puede elegir quién firma.');
-
+        $signers = $this->selectableSigners($record);
         $signer = $signerId
-            ? $this->selectableSigners($record)->firstWhere('id', (int) $signerId)
-            : $this->documentSigner($record);
-        if (! $signer && $this->senderIsAdmin()) {
+            ? $signers->firstWhere('id', (int) $signerId)
+            : $this->proposedSigner($signers, $record);
+        if (! $signer && $signers->isNotEmpty()) {
             return response()->json([
                 'status' => false,
                 'code' => 'signer_required',

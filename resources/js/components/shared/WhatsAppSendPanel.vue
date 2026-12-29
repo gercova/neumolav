@@ -3,7 +3,7 @@ import { computed, onBeforeUnmount, ref } from 'vue';
 import { SIGNER_MISSING, sendWhatsAppDocument, signerLabel, signerText } from '@/composables/useWhatsAppSend';
 
 const props = defineProps({
-    // Opciones que entrega el backend: { url, phone, configured, signer, signers }; signers solo para el administrador
+    // Opciones que entrega el backend: { url, phone, configured, signer, signers }
     options: {
         type: Object,
         required: true,
@@ -19,9 +19,7 @@ const open = ref(false);
 const phone = ref(props.options.phone || '');
 const format = ref('a5');
 const signerId = ref(props.options.signer?.id ?? '');
-const signer = computed(() => (props.options.signers
-    ? props.options.signers.find(({ id }) => id === signerId.value)
-    : props.options.signer));
+const signer = computed(() => props.options.signers?.find(({ id }) => id === signerId.value));
 const sending = ref(false);
 const result = ref(null);
 
@@ -35,7 +33,7 @@ const send = async () => {
     const response = await sendWhatsAppDocument(props.options.url, {
         telefono: phone.value,
         formato: props.withFormat ? format.value : null,
-        firmante_id: props.options.signers ? signerId.value : null,
+        firmante_id: signerId.value,
     });
     sending.value = false;
     result.value = response;
@@ -49,7 +47,7 @@ const send = async () => {
         <p v-if="!options.configured" class="small text-muted mb-0">
             <i class="bi bi-whatsapp"></i> Para enviar por WhatsApp, configure el número en Empresa &rarr; WhatsApp.
         </p>
-        <p v-else-if="!options.signer && !options.signers?.length" class="small text-muted mb-0" data-wa-unsigned>
+        <p v-else-if="!options.signers?.length" class="small text-muted mb-0" data-wa-unsigned>
             <i class="bi bi-whatsapp"></i> {{ SIGNER_MISSING }}
         </p>
         <template v-else>
@@ -65,7 +63,7 @@ const send = async () => {
             </button>
 
             <form v-show="open" id="wa-detail-form" class="mt-2" @submit.prevent="send">
-                <div v-if="options.signers" class="form-group mb-2">
+                <div class="form-group mb-2">
                     <label class="small font-weight-bold mb-1" for="wa-detail-signer">Especialista que firma</label>
                     <select id="wa-detail-signer" v-model="signerId" class="form-control form-control-sm" :disabled="sending">
                         <option value="">Seleccione un especialista</option>

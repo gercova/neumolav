@@ -11,6 +11,7 @@ use App\Models\MedicationAppointment;
 use Database\Factories\DiagnosticFactory;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Tests\Concerns\InteractsWithClinicalRecords;
 use Tests\TestCase;
 
@@ -27,6 +28,7 @@ class AppointmentsStoreCharacterizationTest extends TestCase
 
     public function test_creates_control_with_diagnoses_and_prescription(): void
     {
+        Storage::fake('public');
         $patient = $this->syntheticPatient();
         $diagnosticIds = DiagnosticFactory::new()->count(2)->create()->pluck('id')->all();
         $drugIds = Drug::query()->orderBy('id')->limit(2)->pluck('id')->all();
@@ -50,7 +52,7 @@ class AppointmentsStoreCharacterizationTest extends TestCase
                 'url' => route('hcl.appointments.whatsapp', $appointment->id),
                 'phone' => $patient->telefono,
                 'configured' => ! empty(Enterprise::findOrFail(1)->whatsapp),
-                'signer' => null, 'signers' => null,
+                'signer' => null, 'signers' => [],
             ],
             'print_a4' => route('hcl.appointments.print', [$appointment->id, 'a4']),
         ]);

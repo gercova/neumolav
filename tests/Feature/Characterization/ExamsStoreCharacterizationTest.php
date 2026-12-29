@@ -37,6 +37,7 @@ class ExamsStoreCharacterizationTest extends TestCase
 
     public function test_creates_exam_with_diagnoses_prescription_and_images(): void
     {
+        Storage::fake('public');
         $patient = $this->syntheticPatient();
         $diagnosticIds = DiagnosticFactory::new()->count(2)->create()->pluck('id')->all();
         $drugIds = Drug::query()->orderBy('id')->limit(2)->pluck('id')->all();
@@ -63,7 +64,7 @@ class ExamsStoreCharacterizationTest extends TestCase
                 'url' => route('hcl.exams.whatsapp', $exam->id),
                 'phone' => $patient->telefono,
                 'configured' => ! empty(Enterprise::findOrFail(1)->whatsapp),
-                'signer' => null, 'signers' => null,
+                'signer' => null, 'signers' => [],
             ],
         ]);
 

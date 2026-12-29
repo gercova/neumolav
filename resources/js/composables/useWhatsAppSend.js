@@ -21,7 +21,7 @@ const template = (withFormat) => `
             </div>
         </div>
         <small class="form-text text-muted">Es el número del paciente; puede escribir otro. Para otros países use + y código de país.</small>
-        <div id="wa-signer-field" class="mt-2" hidden>
+        <div class="mt-2">
             <label class="font-weight-bold small mb-1" for="wa-signer-id">Especialista que firma</label>
             <select id="wa-signer-id" class="form-control form-control-sm">
                 <option value="">Seleccione un especialista</option>
@@ -69,14 +69,14 @@ export async function sendWhatsAppDocument(url, payload) {
 /**
  * Opciones de SweetAlert para ofrecer el envío del documento recién guardado.
  *
- * @param {{url: string, phone: string, configured: boolean, signer: {id: number, name: string, cmp: string, rne: string}|null, signers: Array<object>|null}|null|undefined} whatsapp
+ * @param {{url: string, phone: string, configured: boolean, signer: {id: number, name: string, cmp: string, rne: string}|null, signers: Array<object>}|null|undefined} whatsapp
  * @param {{withFormat?: boolean}} options  withFormat: el documento tiene versiones A4 y A5
  * @returns {{html: string, options: object}} `html` va al final del contenido de la alerta
  */
 export function whatsAppSection(whatsapp, { withFormat = false } = {}) {
     if (!whatsapp) return { html: '', options: {} };
     if (!whatsapp.configured) return { html: NOT_CONFIGURED, options: {} };
-    if (!whatsapp.signer && !whatsapp.signers?.length) {
+    if (!whatsapp.signers?.length) {
         return { html: `<hr><p class="small text-muted mb-0" data-wa-unsigned><i class="bi bi-whatsapp"></i> ${SIGNER_MISSING}</p>`, options: {} };
     }
 
@@ -88,18 +88,13 @@ export function whatsAppSection(whatsapp, { withFormat = false } = {}) {
         phone.value = whatsapp.phone || '';
         const signerSelect = find('wa-signer-id');
         const showSigner = () => {
-            const signer = whatsapp.signers
-                ? whatsapp.signers.find(({ id }) => String(id) === signerSelect.value)
-                : whatsapp.signer;
+            const signer = whatsapp.signers.find(({ id }) => String(id) === signerSelect.value);
             find('wa-signer').textContent = signer ? signerText(signer) : '';
             button.disabled = !signer;
         };
-        if (whatsapp.signers) {
-            whatsapp.signers.forEach((signer) => signerSelect.add(new Option(signerLabel(signer), signer.id)));
-            signerSelect.value = whatsapp.signer?.id ?? '';
-            signerSelect.addEventListener('change', showSigner);
-            find('wa-signer-field').hidden = false;
-        }
+        whatsapp.signers.forEach((signer) => signerSelect.add(new Option(signerLabel(signer), signer.id)));
+        signerSelect.value = whatsapp.signer?.id ?? '';
+        signerSelect.addEventListener('change', showSigner);
         showSigner();
 
         const show = (text, type) => {
@@ -117,7 +112,7 @@ export function whatsAppSection(whatsapp, { withFormat = false } = {}) {
             const { success, message } = await sendWhatsAppDocument(whatsapp.url, {
                 telefono: phone.value,
                 formato: find('wa-format')?.value ?? null,
-                firmante_id: whatsapp.signers ? signerSelect.value : null,
+                firmante_id: signerSelect.value,
             });
             show(message, success ? 'success' : 'danger');
             button.disabled = false;
