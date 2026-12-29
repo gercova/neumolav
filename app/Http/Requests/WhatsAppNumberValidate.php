@@ -25,7 +25,6 @@ class WhatsAppNumberValidate extends FormRequest
                 }
             }],
             'formato' => 'nullable|in:a4,a5',
-            'firma' => 'nullable|boolean',
         ];
     }
 

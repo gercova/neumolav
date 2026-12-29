@@ -2,7 +2,7 @@ import axios from 'axios';
 
 const FORMATS = [['a5', 'A5'], ['a4', 'A4']];
 
-const template = (withFormat, canSign) => `
+const template = (withFormat) => `
     <hr>
     <div class="text-left" data-wa>
         <label class="font-weight-bold mb-1" for="wa-phone">
@@ -20,12 +20,8 @@ const template = (withFormat, canSign) => `
                 </button>
             </div>
         </div>
-        ${!withFormat && canSign ? `
-            <div class="custom-control custom-checkbox mt-2">
-                <input id="wa-sign" type="checkbox" class="custom-control-input" checked>
-                <label class="custom-control-label" for="wa-sign">Incluir mi firma digital</label>
-            </div>` : ''}
         <small class="form-text text-muted">Es el número del paciente; puede escribir otro. Para otros países use + y código de país.</small>
+        <small id="wa-signer" class="form-text text-muted"></small>
         <div id="wa-status" class="small mt-1" role="status"></div>
     </div>
 `;
@@ -37,11 +33,15 @@ const NOT_CONFIGURED = `
     </p>
 `;
 
+export const SIGNER_MISSING = 'Para enviar por WhatsApp, el especialista debe tener CMP, RNE y firma digital en Seguridad → Usuarios.';
+
+export const signerText = ({ name, cmp, rne }) => `Se enviará con la firma y el sello de ${name} (CMP ${cmp} | RNE ${rne}).`;
+
 /**
  * Envía el documento. Nunca reintenta: un reintento puede duplicar el mensaje.
  *
  * @param {string} url
- * @param {{telefono: string, formato: string|null, firma: boolean}} payload
+ * @param {{telefono: string, formato: string|null}} payload
  * @returns {Promise<{success: boolean, message: string}>}
  */
 export async function sendWhatsAppDocument(url, payload) {
@@ -61,13 +61,16 @@ export async function sendWhatsAppDocument(url, payload) {
 /**
  * Opciones de SweetAlert para ofrecer el envío del documento recién guardado.
  *
- * @param {{url: string, phone: string, configured: boolean, can_sign: boolean}|undefined} whatsapp
+ * @param {{url: string, phone: string, configured: boolean, signer: {name: string, cmp: string, rne: string}|null}|null|undefined} whatsapp
  * @param {{withFormat?: boolean}} options  withFormat: el documento tiene versiones A4 y A5
  * @returns {{html: string, options: object}} `html` va al final del contenido de la alerta
  */
 export function whatsAppSection(whatsapp, { withFormat = false } = {}) {
     if (!whatsapp) return { html: '', options: {} };
     if (!whatsapp.configured) return { html: NOT_CONFIGURED, options: {} };
+    if (!whatsapp.signer) {
+        return { html: `<hr><p class="small text-muted mb-0" data-wa-unsigned><i class="bi bi-whatsapp"></i> ${SIGNER_MISSING}</p>`, options: {} };
+    }
 
     const didOpen = (popup) => {
         const find = (id) => popup.querySelector(`#${id}`);
@@ -75,6 +78,7 @@ export function whatsAppSection(whatsapp, { withFormat = false } = {}) {
         const button = find('wa-send');
         const status = find('wa-status');
         phone.value = whatsapp.phone || '';
+        find('wa-signer').textContent = signerText(whatsapp.signer);
 
         const show = (text, type) => {
             status.className = `small mt-1 text-${type}`;
@@ -90,7 +94,6 @@ export function whatsAppSection(whatsapp, { withFormat = false } = {}) {
             const { success, message } = await sendWhatsAppDocument(whatsapp.url, {
                 telefono: phone.value,
                 formato: find('wa-format')?.value ?? null,
-                firma: find('wa-sign')?.checked ?? false,
             });
             show(message, success ? 'success' : 'danger');
             button.disabled = false;
@@ -104,5 +107,5 @@ export function whatsAppSection(whatsapp, { withFormat = false } = {}) {
     };
 
     // Sin cierre accidental: al cerrar la alerta se sale de la página
-    return { html: template(withFormat, whatsapp.can_sign), options: { didOpen, allowOutsideClick: false, allowEscapeKey: false } };
+    return { html: template(withFormat), options: { didOpen, allowOutsideClick: false, allowEscapeKey: false } };
 }

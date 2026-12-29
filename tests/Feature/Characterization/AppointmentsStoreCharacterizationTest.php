@@ -31,7 +31,7 @@ class AppointmentsStoreCharacterizationTest extends TestCase
         $diagnosticIds = DiagnosticFactory::new()->count(2)->create()->pluck('id')->all();
         $drugIds = Drug::query()->orderBy('id')->limit(2)->pluck('id')->all();
 
-        $response = $this->actingAs($this->clinicianWith(self::PERMISSIONS))
+        $response = $this->actingAs($this->clinicianWith([...self::PERMISSIONS, 'whatsapp_enviar']))
             ->postJson('/admin/appointments/store', $this->payload($patient, [
                 'sintomas' => '  <b>Tos seca</b> nocturna ',
                 'diagnostic_id' => $diagnosticIds,
@@ -50,7 +50,7 @@ class AppointmentsStoreCharacterizationTest extends TestCase
                 'url' => route('hcl.appointments.whatsapp', $appointment->id),
                 'phone' => $patient->telefono,
                 'configured' => ! empty(Enterprise::findOrFail(1)->whatsapp),
-                'can_sign' => false,
+                'signer' => null,
             ],
             'print_a4' => route('hcl.appointments.print', [$appointment->id, 'a4']),
         ]);

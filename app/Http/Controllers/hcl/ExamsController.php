@@ -13,6 +13,7 @@ use App\Models\ExamType;
 use App\Models\History;
 use App\Models\Imagen;
 use App\Models\MedicationExam;
+use App\Models\User;
 use App\Services\Radiology\ExamRadiographRegistrar;
 use App\Traits\SendsWhatsAppDocuments;
 use Barryvdh\DomPDF\Facade\Pdf as PDF;
@@ -23,6 +24,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\Response;
 
 class ExamsController extends Controller
 {
@@ -36,6 +38,7 @@ class ExamsController extends Controller
         $this->middleware('permission:examen_crear')->only('add', 'store');
         $this->middleware('permission:examen_crear')->only('edit', 'store');
         $this->middleware('permission:examen_ver|examen_crear|examen_actualizar')->only('sendWhatsApp');
+        $this->middleware('permission:whatsapp_enviar')->only('sendWhatsApp');
         $this->middleware('permission:examen_borrar')->only('destroy', 'destroyExamDiagnostics', 'destroyPrescriptionDrug', 'destroyExamImage');
     }
 
@@ -423,6 +426,14 @@ class ExamsController extends Controller
 
     public function printPrescription(Exam $ex, string $format = 'a5')
     {
+        return $this->prescriptionPdf($ex, $format);
+    }
+
+    /**
+     * Con $signer la receta sale firmada y sellada por ese profesional.
+     */
+    private function prescriptionPdf(Exam $ex, string $format, ?User $signer = null): Response
+    {
         // Validar formato
         if (! in_array($format, ['a4', 'a5'])) {
             $format = 'a5';
@@ -436,7 +447,7 @@ class ExamsController extends Controller
 
         // Configurar PDF según formato
         if ($format === 'a4') {
-            $pdf = PDF::loadView('hcl.exams.pdf-a4', compact('hc', 'ex', 'dx', 'mx', 'us', 'en', 'format'));
+            $pdf = PDF::loadView('hcl.exams.pdf-a4', compact('hc', 'ex', 'dx', 'mx', 'us', 'en', 'format', 'signer'));
             $pdf->setPaper('a4', 'portrait')
                 ->setOptions([
                     'margin_top' => 10,
@@ -450,7 +461,7 @@ class ExamsController extends Controller
                     'chroot' => realpath(base_path()),
                 ]);
         } else {
-            $pdf = PDF::loadView('hcl.exams.pdf-a5', compact('hc', 'ex', 'dx', 'mx', 'us', 'en', 'format'));
+            $pdf = PDF::loadView('hcl.exams.pdf-a5', compact('hc', 'ex', 'dx', 'mx', 'us', 'en', 'format', 'signer'));
             $pdf->setPaper('a5', 'portrait')
                 ->setOptions([
                     'margin_top' => 0.5,
@@ -475,6 +486,6 @@ class ExamsController extends Controller
         $format = $request->validated('formato') ?? 'a5';
         $filename = "receta-medica-examen-{$ex->id}-".strtoupper($format).'.pdf';
 
-        return $this->sendWhatsAppDocument($request, $ex, $this->printPrescription($ex, $format), $filename, 'receta médica');
+        return $this->sendWhatsAppDocument($request, $ex, fn (User $signer): Response => $this->prescriptionPdf($ex, $format, $signer), $filename, 'receta médica');
     }
 }

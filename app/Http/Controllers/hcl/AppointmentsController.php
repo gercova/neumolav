@@ -10,6 +10,7 @@ use App\Models\DiagnosticAppointment;
 use App\Models\Enterprise;
 use App\Models\History;
 use App\Models\MedicationAppointment;
+use App\Models\User;
 use App\Services\TableViewService;
 use App\Traits\SendsWhatsAppDocuments;
 use Barryvdh\DomPDF\Facade\Pdf as PDF;
@@ -19,6 +20,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Symfony\Component\HttpFoundation\Response;
 
 class AppointmentsController extends Controller
 {
@@ -35,6 +37,7 @@ class AppointmentsController extends Controller
         $this->middleware('permission:control_crear')->only('add', 'store');
         $this->middleware('permission:control_actualizar')->only('edit', 'store');
         $this->middleware('permission:control_ver|control_crear|control_actualizar')->only('sendWhatsApp');
+        $this->middleware('permission:whatsapp_enviar')->only('sendWhatsApp');
         $this->middleware('permission:control_borrar')->only('destroy', 'destroyDiagnosticAppointment', 'destroyMedicationAppointment');
     }
 
@@ -424,6 +427,14 @@ class AppointmentsController extends Controller
 
     public function printPrescription(Appointment $ap, string $format = 'a5')
     {
+        return $this->prescriptionPdf($ap, $format);
+    }
+
+    /**
+     * Con $signer la receta sale firmada y sellada por ese profesional.
+     */
+    private function prescriptionPdf(Appointment $ap, string $format, ?User $signer = null): Response
+    {
         // Validar formato
         if (! in_array($format, ['a4', 'a5'])) {
             $format = 'a5';
@@ -436,7 +447,7 @@ class AppointmentsController extends Controller
         $en = Enterprise::findOrFail(1);
         // Configurar PDF según formato
         if ($format === 'a4') {
-            $pdf = PDF::loadView('hcl.appointments.pdf-a4', compact('hc', 'ap', 'dx', 'mx', 'us', 'en', 'format'));
+            $pdf = PDF::loadView('hcl.appointments.pdf-a4', compact('hc', 'ap', 'dx', 'mx', 'us', 'en', 'format', 'signer'));
             $pdf->setPaper('a4', 'portrait')
                 ->setOptions([
                     'margin_top' => 10,
@@ -450,7 +461,7 @@ class AppointmentsController extends Controller
                     'chroot' => realpath(base_path()),
                 ]);
         } else {
-            $pdf = PDF::loadView('hcl.appointments.pdf-a5', compact('hc', 'ap', 'dx', 'mx', 'us', 'en', 'format'));
+            $pdf = PDF::loadView('hcl.appointments.pdf-a5', compact('hc', 'ap', 'dx', 'mx', 'us', 'en', 'format', 'signer'));
             $pdf->setPaper('a5', 'portrait')
                 ->setOptions([
                     'margin_top' => 0.5,
@@ -475,6 +486,6 @@ class AppointmentsController extends Controller
         $format = $request->validated('formato') ?? 'a5';
         $filename = "receta-medica-control-{$ap->id}-".strtoupper($format).'.pdf';
 
-        return $this->sendWhatsAppDocument($request, $ap, $this->printPrescription($ap, $format), $filename, 'receta médica de control');
+        return $this->sendWhatsAppDocument($request, $ap, fn (User $signer): Response => $this->prescriptionPdf($ap, $format, $signer), $filename, 'receta médica de control');
     }
 }

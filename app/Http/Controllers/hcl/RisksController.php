@@ -16,7 +16,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\Response;
 
 class RisksController extends Controller
 {
@@ -30,6 +30,7 @@ class RisksController extends Controller
         $this->middleware('permission:riesgo_crear')->only('add', 'store');
         $this->middleware('permission:riesgo_actualizar')->only('edit', 'store');
         $this->middleware('permission:riesgo_ver|riesgo_crear|riesgo_actualizar')->only('sendWhatsApp');
+        $this->middleware('permission:whatsapp_enviar')->only('sendWhatsApp');
         $this->middleware('permission:riesgo_borrar')->only('destroy');
     }
 
@@ -213,16 +214,16 @@ class RisksController extends Controller
 
     public function printRiskReport(Request $request, Risk $rk)
     {
-        $hc = DB::select('CALL PA_getMedicalHistoryByRisk(?)', [$rk->id]);
         $us = Auth::user() ?? (! empty($rk->id_user) ? User::find($rk->id_user) : null);
+
+        return $this->documentPdf($rk, $us, $request->boolean('signature', false));
+    }
+
+    private function documentPdf(Risk $rk, ?User $us, bool $withSignature): Response
+    {
+        $hc = DB::select('CALL PA_getMedicalHistoryByRisk(?)', [$rk->id]);
         $en = Enterprise::findOrFail(1);
-        $withSignature = $request->boolean('signature', false);
-        $signatureBase64 = null;
-        if ($withSignature && $us && $us->firma_digital && Storage::disk('public')->exists($us->firma_digital)) {
-            $mime = Storage::disk('public')->mimeType($us->firma_digital) ?: 'image/png';
-            $data = Storage::disk('public')->get($us->firma_digital);
-            $signatureBase64 = 'data:'.$mime.';base64,'.base64_encode($data);
-        }
+        $signatureBase64 = $withSignature ? $us?->signatureDataUri() : null;
 
         $pdf = PDF::loadView('hcl.risks.pdf', compact('hc', 'rk', 'us', 'en', 'withSignature', 'signatureBase64'))
             ->setPaper('a4')
@@ -243,8 +244,6 @@ class RisksController extends Controller
 
     public function sendWhatsApp(WhatsAppNumberValidate $request, Risk $rk): JsonResponse
     {
-        $request->merge(['signature' => $request->boolean('firma')]);
-
-        return $this->sendWhatsAppDocument($request, $rk, $this->printRiskReport($request, $rk), "informe-de-riesgo-{$rk->id}.pdf", 'informe de riesgo neumológico');
+        return $this->sendWhatsAppDocument($request, $rk, fn (User $signer): Response => $this->documentPdf($rk, $signer, true), "informe-de-riesgo-{$rk->id}.pdf", 'informe de riesgo neumológico');
     }
 }

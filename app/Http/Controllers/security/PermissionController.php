@@ -4,6 +4,7 @@ namespace App\Http\Controllers\security;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\PermissionValidate;
+use App\Services\PermissionSyncService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -17,6 +18,7 @@ class PermissionController extends Controller
         $this->middleware('permission:permiso_acceder')->only('index');
         $this->middleware('permission:permiso_ver')->only('list', 'show');
         $this->middleware('permission:permiso_crear|permiso_actualizar')->only('store');
+        $this->middleware('permission:permiso_crear')->only('sync');
         $this->middleware('permission:permiso_borrar')->only('destroy');
     }
 
@@ -153,6 +155,27 @@ class PermissionController extends Controller
             'type' => $result ? 'success' : 'error',
             'messages' => $result ? 'Se ha añadido un nuevo permiso' : 'Recargue la página, algo salió mal',
             'message' => $result ? 'Se ha añadido un nuevo permiso' : 'Recargue la página, algo salió mal',
+        ], 200);
+    }
+
+    /**
+     * Registra los permisos nuevos del sistema.
+     */
+    public function sync(PermissionSyncService $service): JsonResponse
+    {
+        ['created' => $created, 'updated' => $updated] = $service->sync();
+
+        $messages = array_filter([
+            $created ? 'Permisos nuevos: '.implode(', ', $created).'.' : null,
+            $updated ? "Descripciones completadas: {$updated}." : null,
+        ]);
+
+        return response()->json([
+            'status' => true,
+            'type' => 'success',
+            'messages' => $messages ? implode(' ', $messages) : 'Los permisos ya están al día',
+            'created' => $created,
+            'updated' => $updated,
         ], 200);
     }
 

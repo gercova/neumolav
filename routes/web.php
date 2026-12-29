@@ -96,6 +96,7 @@ Route::middleware(['auth', 'prevent.back'])->group(function () {
                 Route::match(['get', 'post'], '/permissions/list', [PermissionController::class, 'list']);
                 Route::get('/permissions/{id}', [PermissionController::class, 'show']);
                 Route::post('/permissions/store', [PermissionController::class, 'store']);
+                Route::post('/permissions/sync', [PermissionController::class, 'sync'])->name('security.permissions.sync');
                 Route::post('/permissions/search', [PermissionController::class, 'search']);
                 Route::delete('/permissions/delete/{id}', [PermissionController::class, 'destroy']);
                 Route::delete('/permissions/{id}', [PermissionController::class, 'destroy']);

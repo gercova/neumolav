@@ -47,14 +47,26 @@ onMounted(() => {
                     <div class="col-12">
                         <div class="card">
                             <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
-                                <button
-                                    v-if="store.permissions.create"
-                                    type="button"
-                                    class="btn btn-primary"
-                                    @click="store.openCreateModal()"
-                                >
-                                    <i class="bi bi-plus-circle mr-1"></i> Agregar nuevo permiso
-                                </button>
+                                <div v-if="store.permissions.create" class="d-flex flex-wrap gap-2">
+                                    <button
+                                        type="button"
+                                        class="btn btn-primary"
+                                        @click="store.openCreateModal()"
+                                    >
+                                        <i class="bi bi-plus-circle mr-1"></i> Agregar nuevo permiso
+                                    </button>
+                                    <button
+                                        type="button"
+                                        class="btn btn-outline-primary"
+                                        title="Registra los permisos nuevos del sistema sin cambiar los ya asignados"
+                                        :disabled="store.syncing"
+                                        @click="store.syncPermissions()"
+                                    >
+                                        <span v-if="store.syncing" class="spinner-border spinner-border-sm mr-1"></span>
+                                        <i v-else class="bi bi-arrow-repeat mr-1"></i>
+                                        {{ store.syncing ? 'Sincronizando…' : 'Sincronizar permisos' }}
+                                    </button>
+                                </div>
                                 <span v-else class="text-muted small">
                                     <i class="bi bi-info-circle mr-1"></i> Consulta de permisos
                                 </span>
