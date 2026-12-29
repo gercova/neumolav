@@ -10,8 +10,16 @@
 [![MySQL 8](https://img.shields.io/badge/MySQL-8.0+-4479A1?style=for-the-badge&logo=mysql&logoColor=white)](https://www.mysql.com)
 [![AdminLTE 3](https://img.shields.io/badge/AdminLTE-3.2-1E88E5?style=for-the-badge)](https://adminlte.io)
 [![Bootstrap 4](https://img.shields.io/badge/Bootstrap-4.6-7952B3?style=for-the-badge&logo=bootstrap&logoColor=white)](https://getbootstrap.com)
-[![Version](https://img.shields.io/badge/Version-v3.3.2-0ea5e9?style=for-the-badge)](README.md)
+[![Version](https://img.shields.io/badge/Version-v3.4.0-0ea5e9?style=for-the-badge)](README.md)
 [![License](https://img.shields.io/badge/License-Proprietary-blue?style=for-the-badge)]()
+
+| Control del documento | |
+| :--- | :--- |
+| **Versión de la documentación** | **3.4.0** |
+| **Versión del sistema documentada** | 3.4.0 (`app_versions`, 2026-12-28) |
+| **Última revisión** | 2026-12-28, contra el código del commit `33f2812` |
+
+> La documentación lleva **la misma versión que el sistema**. La versión vigente es la que muestra el pie de página de la aplicación y `/admin/config`. Al registrar una versión nueva, actualice esta tabla, el historial y las secciones afectadas en `README.md`, `PDR.md` y `docs/PDR.md`. Si los números no coinciden, este documento está desactualizado.
 
 ---
 
@@ -30,7 +38,7 @@
 - [11. Usuarios y Roles Preconfigurados](#11-usuarios-y-roles-preconfigurados)
 - [12. Copias de Seguridad y Tareas Programadas](#12-copias-de-seguridad-y-tareas-programadas)
 - [13. Documento de Definición de Producto (PDR)](#13-documento-de-definición-de-producto-pdr)
-- [14. Historial de Versiones y Release Notes (v3.3.2)](#14-historial-de-versiones-y-release-notes-v332)
+- [14. Historial de Versiones y Release Notes (v3.4.0)](#14-historial-de-versiones-y-release-notes-v340)
 
 ---
 
@@ -40,17 +48,18 @@
 
 ### Objetivos Clave y Alcance
 
-1. **Filiación Asistida e Identidad Validada:** Conexión sincrónica con la base de datos de RENIEC (vía API REST Decolecta) para validación infalible del DNI y codificación geográfica normalizada según el estándar de Ubigeo nacional (1,874 distritos).
-2. **Gestión de Flujo y Turnos en Espera (FIFO):** Tablero operativo en tiempo real en la página principal (`/admin/home`) con asignación secuencial de turnos, semaforización de estados (`En Espera`, `Atendido`, `Cancelado`, `Reagendado`) y categorización por tipo de atención (`Nuevo`, `Control`, `Continuador`).
+1. **Filiación Asistida e Identidad Validada:** Consulta de DNI y RUC con Apachiy en la historia clínica, y de DNI con Decolecta en el registro rápido, con codificación geográfica normalizada según el estándar de Ubigeo nacional (1,874 distritos).
+2. **Gestión de Flujo y Turnos en Espera (FIFO):** Tablero operativo en tiempo real en la página principal (`/admin/home`) con asignación secuencial de turnos, semaforización de estados (`Pendiente`, `Confirmado`, `Cancelado`, `Reagendado`, `No asistió`, `Atendido`, `En Espera`) y categorización por tipo de atención (`Nuevo`, `Control`, `Continuador`).
 3. **Registro Rápido de Pacientes (`quickPatient`):** Admisión express en una única transacción atómica para pacientes que requieren atención inmediata en mostrador.
 4. **Evaluación de Factores de Riesgo Pulmonar:** Cálculo automático del **Índice Paquete Año (IPA)** para tabaquismo, detección de exposición a humo de biomasa/leña (propio de la Amazonía peruana) y trazabilidad de contacto con Tuberculosis (TBC) y COVID-19.
-5. **Consultas Médicas y Recetas Duales (A4 / A5):** Formulación posológica de medicamentos vinculada a diagnósticos **CIE-10**, con generación e impresión instantánea de recetas médicas en formato institucional **A4** o recetario de bolsillo **A5** con membrete, logotipo y firma digitalizada del facultativo.
-6. **Apoyo al Diagnóstico, Espirometría e Imagenología:** Registro de parámetros de función pulmonar (FEV1, FVC, FEV1/FVC basal y post-broncodilatador), almacenamiento multimedia de imágenes diagnósticas en `storage/app/public/img/pacientes/{dni}`, visor modal ampliable (`ExamImageModal.vue`) en `/admin/exams/edit/{id}` y módulo opcional de **Radiología con IA** (`RADIOLOGY_AI_ENABLED`) conectado a un microservicio local FastAPI + ONNX CPU (`ml-service/`).
-7. **Informes Médicos y Riesgo Quirúrgico:** Emisión estructurada de dictámenes clínicos oficiales y evaluaciones de riesgo quirúrgico neumológico/cardiovascular preoperatorio con clasificación ASA e índices predictivos.
+5. **Consultas Médicas y Recetas Duales (A4 / A5):** Formulación posológica de medicamentos vinculada a diagnósticos **CIE-10**, con generación e impresión instantánea de recetas médicas en formato institucional **A4** o recetario de bolsillo **A5** con membrete, y envío por WhatsApp con firma y sello del especialista.
+6. **Apoyo al Diagnóstico, Espirometría e Imagenología:** Registro de función pulmonar en texto libre y paneles de laboratorio, almacenamiento multimedia de imágenes diagnósticas en `storage/app/public/img/pacientes/{dni}`, visor modal ampliable (`ExamImageModal.vue`) en `/admin/exams/edit/{id}` y módulo opcional de **Radiología con IA** (`RADIOLOGY_AI_ENABLED`) conectado a un microservicio local FastAPI + ONNX CPU (`ml-service/`).
+7. **Informes Médicos y Riesgo Quirúrgico:** Emisión estructurada de dictámenes clínicos oficiales y evaluaciones de riesgo quirúrgico neumológico preoperatorio.
 8. **Analítica Epidemiológica y Drill-Down Interactivo:** Tableros estadísticos interactivos desarrollados con Highcharts y Vue 3 que visualizan morbilidad respiratoria, Top 15 de diagnósticos, Top 15 de medicamentos prescritos, métricas sociodemográficas y desglose mensual interactivo con un clic en el reporte anual de producción.
-9. **UI SPA Híbrida (Vue 3 + Pinia + Vite):** Modernización integral mediante motor de navegación SPA híbrida (`spa-engine.js`), Single File Components (`.vue`), **30 puntos de entrada en `vite.config.js`**, **31 stores reactivos de Pinia**, componente Select2 asíncrono (`SearchSelect.vue`) con limitación inteligente de 5 resultados, modales clínicos de inspección inmediata y paginación en cliente de 10 registros por página (`useClientPagination.js`).
+9. **UI SPA Híbrida (Vue 3 + Pinia + Vite):** Modernización integral mediante motor de navegación SPA híbrida (`spa-engine.js`), Single File Components (`.vue`), **34 puntos de entrada en `vite.config.js`**, **31 stores reactivos de Pinia**, componente Select2 asíncrono (`SearchSelect.vue`) con limitación inteligente de 5 resultados, modales clínicos de inspección inmediata y paginación en cliente de 10 registros por página (`useClientPagination.js`).
 10. **Configuración y Versionado Semántico (`ConfigController`):** Panel `/admin/config` con detección automática de cambios en Git (`SemanticVersioningService`), registro de versiones SemVer en `app_versions` e indicador dinámico en el pie de página.
-11. **Portal Web y Reservas Omnicanal:** Portal web público con catálogo de servicios, blog divulgativo y solicitud de citas en línea con confirmación vía **WhatsApp Cloud API** y correo electrónico transaccional.
+11. **Portal Web y Pre-registro:** Sitio público (SPA) con servicios y artículos, y solicitud de cita que crea un pre-registro del paciente y abre el chat de WhatsApp del consultorio.
+12. **Documentos por WhatsApp:** Recetas, informes y riesgos en PDF con firma y sello, sujetos al permiso `whatsapp_enviar`.
 
 ---
 
@@ -71,7 +80,9 @@
 
 ### 2.2 Historia Clínica Neumológica (HCL) (`HistoriesController`)
 
-- **Validación RENIEC en Vivo:** Autocompletado de nombres completos a partir del número de DNI.
+- **Consulta de DNI y RUC:** Autocompletado de nombres, teléfono, correo, dirección y ubigeo con Apachiy.
+- **Historias desactivadas:** Al ingresar un documento ya registrado se ofrece abrir la historia o reactivarla.
+- **Pre-registros web:** Los pacientes que solicitan cita desde el portal aparecen marcados y se pueden filtrar; al guardar la ficha completa pasan a historia.
 - **Cálculo Automatizado de Carga Tabáquica (IPA):**
   $$
   \text{IPA} = \frac{\text{Cigarrillos al día} \times \text{Años fumando}}{20}
@@ -84,15 +95,16 @@
 
 - **Anamnesis Evolutiva:** Tiempo de enfermedad, funciones vitales y relato cronológico de síntomas.
 - **Diagnóstico Multivariado CIE-10:** Selección asistida por autocompletado de uno o varios diagnósticos por consulta.
-- **Prescripción Posológica Detallada:** Selección de fármacos por principio activo, presentación y concentración con campos individuales para dosis, vía de administración, frecuencia y duración.
+- **Prescripción Posológica Detallada:** Selección de fármacos por principio activo, presentación y concentración con indicaciones en texto libre para cada uno.
 - **Vista de Historial Clínico de Controles (`/admin/appointments/see/{id}`):**
   - Tabla reactiva Vue 3 con **paginación en cliente de 10 registros por página** (`useClientPagination.js`).
   - Modal especializado de recetas (`PrescriptionDetailModal.vue`) que despliega la relación completa de diagnósticos CIE-10 asignados y la posología farmacológica detallada sin abandonar la vista.
-- **Impresión Dual en PDF:** Formato formal **A4** para el archivo clínico y formato **A5** (medio pliego) para recetario entregable al paciente, con membrete corporativo y firma digitalizada del médico especialista.
+- **Impresión Dual en PDF:** Formato formal **A4** para el archivo clínico y formato **A5** (medio pliego) para recetario entregable al paciente. La receta impresa no lleva firma digital.
+- **Envío por WhatsApp:** Desde la alerta de guardado o el modal de detalle, en A4 o A5, con firma y sello obligatorios.
 
 ### 2.4 Exámenes Auxiliares e Imagenología (`ExamsController` y `RadiologyController`)
 
-- **Espirometría y Función Pulmonar:** Registro de curvas basales y post-broncodilatador con parámetros FEV1, FVC y ratio FEV1/FVC.
+- **Espirometría y Función Pulmonar:** Registro en texto libre (campo `funcionpulmonar`).
 - **Paneles de Laboratorio y Fluidos:** Hemograma, bioquímica, perfil hepático, coagulación, reumatología, orina, esputo y análisis citoquímico de líquido pleural (ADA, PAP, cultivos bacteriológicos, BK directo).
 - **Vista de Historial de Exámenes (`/admin/exams/see/{id}`):**
   - Tabla reactiva con **paginación de 10 registros por página** (`ExamsSee.vue`).
@@ -101,13 +113,13 @@
   - Componente `ImagesUploader.vue` conectado a `examFormStore.js` y `ImageResource.php` con validación de existencia física en el disco `public`, resolución dinámica de URLs (`asset('storage/...')`), fallback seguro cuando falta un archivo en disco y visor modal ampliable con zoom y metadatos completos (`ExamImageModal.vue`).
 - **Módulo de Radiología con IA de Apoyo al Diagnóstico (`/admin/radiology/*`, opcional):**
   - Habilitable mediante feature flag `RADIOLOGY_AI_ENABLED` (`config/radiology.php`); cuando está apagado las rutas responden `404`.
-  - Análisis asíncrono post-commit mediante `AnalyzeRadiographJob` sobre la cola dedicada `radiology`, conectado al microservicio local `ml-service/` (`FastAPI` + `onnxruntime` CPU + `Pillow` + `pydicom`, enlazado únicamente a `127.0.0.1:8500` con `X-Service-Secret`), sin transmisión externa de PHI y con validación final obligatoria del especialista.
+  - Análisis asíncrono post-commit mediante `AnalyzeRadiographJob` sobre la cola dedicada `radiology`, conectado al microservicio local `ml-service/` (`FastAPI` + `onnxruntime` CPU + `Pillow` + `pydicom`, enlazado únicamente a `127.0.0.1:8500` con `X-Service-Secret`), sin transmisión externa de PHI y con validación final obligatoria del especialista. El modelo incluido es de desarrollo y **no debe usarse clínicamente**.
 
 ### 2.5 Informes Médicos e Informes de Riesgo Quirúrgico
 
 - **Informes Clínicos (`ReportsController`):** Documentos médico-legales certificados para instituciones laborales, aseguradoras o referencias hospitalarias.
   - Vista de historial (`/admin/reports/see/{id}`) con paginación de 10 registros por página y modal de detalle (`ReportDetailModal.vue`).
-- **Riesgo Quirúrgico (`RisksController`):** Valoración preoperatoria neumológica y cardiovascular con clasificación de riesgo anestésico y recomendaciones perioperatorias en PDF.
+- **Riesgo Quirúrgico (`RisksController`):** Valoración preoperatoria neumológica y recomendaciones en PDF.
   - Vista de historial (`/admin/risks/see/{id}`) con paginación de 10 registros por página y modal de detalle (`RiskDetailModal.vue`).
 
 ### 2.6 Analítica Epidemiológica y Dashboard Interactivo (`StatisticsController`)
@@ -129,7 +141,7 @@
 
 ### 2.8 Inteligencia Artificial Aplicada a Contenidos (`SummaryService`)
 
-- Motor de resumen inteligente con fallback automático entre las APIs de **DeepSeek** y **Kimi AI**, orientado a sintetizar contenidos científicos y artículos de divulgación respiratoria.
+- Servicio de resumen con respaldo entre **DeepSeek** y **Kimi AI**. En la versión 3.4.0 ningún módulo lo utiliza.
 
 
 ---
@@ -163,7 +175,7 @@ HomeController         AppointmentsController CategoriesController    RolesContr
                              ▼
            [Capa de Presentación y Frontend Reactivo]
       ├─► Vistas Blade maestras (AdminLTE 3 / Bootstrap 4) + Motor SPA Híbrido (spa-engine.js)
-      ├─► Componentes Reactivos Vue 3 (.vue) montados por módulo (30 entry points en Vite 5)
+      ├─► Componentes Reactivos Vue 3 (.vue) montados por módulo (34 entry points en Vite 5)
       ├─► Gestión de Estado con Pinia (31 Stores reactivos independientes)
       ├─► Componente Select2 Asíncrono (SearchSelect.vue con limitación de 5 resultados)
       ├─► Composables especializados: useClientPagination (10 registros/pág), useHighcharts
@@ -175,9 +187,11 @@ HomeController         AppointmentsController CategoriesController    RolesContr
       ├─► [Radiología IA: AnalyzeRadiographJob -> ml-service FastAPI/ONNX 127.0.0.1:8500]
       ├─► [SemanticVersioningService: Control de Versiones SemVer]
       ├─► [TableViewService: Renderizado Dinámico de Tablas]
-      ├─► [DomPDF Engine: Emisión de Recetas A4 / A5 con Firma Digital]
-      ├─► [RENIEC API: Decolecta REST Client sincrónico]
-      └─► [Mail & WhatsApp API: Notificaciones Transaccionales]
+      ├─► [DomPDF Engine: Recetas A4 / A5, informes y riesgos]
+      ├─► [ApachiyService: DNI/RUC y envío de documentos por WhatsApp]
+      ├─► [Decolecta: DNI en el registro rápido]
+      ├─► [PublicSiteService / PreRegistrationService: portal y pre-registro]
+      └─► [PermissionSyncService: catálogo de permisos]
                              │
                              ▼
             [Capa de Persistencia Eloquent: 43 Modelos]
@@ -204,7 +218,7 @@ app/Http/Controllers/
 ├── auth/
 │   └── AuthController.php                 # Autenticación, Rate Limiting, sesión y prevención de caché
 ├── business/
-│   ├── EnterpriseController.php           # Configuración institucional, geolocalización y 4 activos gráficos
+│   ├── EnterpriseController.php           # Configuración institucional, geolocalización, WhatsApp y 4 activos gráficos
 │   └── PostsController.php                # CMS de divulgación respiratoria y artículos médicos
 ├── hcl/
 │   ├── AppointmentsController.php         # Consultas de control, recetas médicas y PDFs A4/A5
@@ -222,12 +236,12 @@ app/Http/Controllers/
 │   └── PresentationsController.php        # Formas y presentaciones farmacéuticas
 ├── security/
 │   ├── ConfigController.php               # Configuración global, detección de cambios Git y SemVer
-│   ├── PermissionController.php           # Catálogo de permisos del sistema
+│   ├── PermissionController.php           # Catálogo y sincronización de permisos
 │   ├── RolesController.php                # Roles institucionales y sincronización dual-panel de permisos
 │   ├── SpecialtiesController.php          # Especialidades médicas de los profesionales
 │   └── UsersController.php                # Cuentas de usuario, reseteo de claves y perfil con CMP/RNE/firma
 └── web/
-    └── HomePageController.php             # Portal web público, artículos, contacto y reservas online
+    └── HomePageController.php             # Portal web público, artículos, sitemap y pre-registro
 ```
 
 ---
@@ -270,9 +284,9 @@ sequenceDiagram
     Medico->>Sistema: Prescribe Medicamentos con Posología
     Sistema->>BD: Guarda Consulta de forma transaccional (controles)
     Medico->>Sistema: Solicita impresión de receta (Formato A4 o A5)
-    Sistema->>PDF: Renderiza documento con membrete y firma digitalizada
+    Sistema->>PDF: Renderiza documento con membrete
     PDF-->>Medico: Retorna Receta Oficial en PDF
-    Medico->>Paciente: Entrega receta y plan de tratamiento
+    Medico->>Paciente: Entrega la receta impresa o la envía por WhatsApp con firma y sello
 ```
 
 ---
@@ -296,23 +310,31 @@ sequenceDiagram
 2. **Especialista (`especialista`):** Perfil facultativo con acceso al circuito clínico completo: historias clínicas, atención de citas, emisión de recetas A4/A5, órdenes de exámenes auxiliares, informes de riesgo quirúrgico y dashboard epidemiológico.
 3. **Asistente (`asistente`):** Perfil de recepción y triaje para admisión de pacientes, gestión de la cola de turnos, confirmación de citas y consulta de historias clínicas.
 
-### 6.3 Perfil del Facultativo y Firma Digitalizada
+### 6.3 Sincronización de Permisos y Envío por WhatsApp
+
+- **«Sincronizar permisos»** (`/admin/permissions`): registra los permisos nuevos del sistema y los otorga al administrador, sin borrar ni reasignar nada. Úselo después de cada actualización.
+- **`whatsapp_enviar`**: activa o bloquea el envío de documentos por rol (`/admin/roles`) o por usuario (`/admin/users`). Lo heredado de un rol solo se retira en el rol.
+
+### 6.4 Perfil del Facultativo y Firma Digitalizada
 
 A través de la ruta `/admin/profile` (`UsersController@profile` y `updateProfile`), cada especialista gestiona:
 
 - Fotografía o avatar institucional.
 - **Colegiatura Médica (CMP):** Número oficial del Colegio Médico del Perú.
 - **Registro Nacional de Especialista (RNE):** Acreditación como especialista en Neumología o Medicina Respiratoria.
-- **Firma Digitalizada (`firma_digital`):** Archivo gráfico de alta resolución almacenado en disco seguro (`storage/app/public/signatures/`) que se incrusta automáticamente en el pie de página de las recetas médicas, informes clínicos y evaluaciones de riesgo quirúrgico.
+- **Firma Digitalizada (`firma_digital`):** Archivo gráfico de alta resolución almacenado en disco seguro (`storage/app/public/signatures/`) que se usa así:
+  - **Por WhatsApp:** obligatoria en todos los documentos. Firma quien registró el documento o, si no tiene CMP, RNE e imagen de firma, quien lo envía. Si ninguno los tiene, no se envía.
+  - **Impresión:** opcional en informes y riesgos; las recetas impresas no la incluyen.
 
-### 6.4 Trazabilidad y Auditoría Transaccional (`AuditLogTrait`)
+### 6.5 Trazabilidad y Auditoría Transaccional (`AuditLogTrait`)
 
 El trait `AuditLogTrait` intercepta los eventos del ciclo de vida de los modelos (`created`, `updated`, `deleted`) y registra en la tabla `audit_logs`:
 
 - Identificador del usuario responsable.
 - Módulo y clave primaria afectada.
 - Dirección IP y User-Agent del navegador.
-- Instantánea en formato JSON del estado anterior (`old_data`) y del estado modificado (`new_data`), garantizando respaldo legal y auditoría inmutable.
+- El estado anterior al modificar (`old_data`) y el estado final al eliminar (`new_data`), en JSON.
+- Los accesos al sistema y los envíos por WhatsApp, con número, archivo, firmante y resultado.
 
 ---
 
@@ -347,7 +369,7 @@ El trait `AuditLogTrait` intercepta los eventos del ciclo de vida de los modelos
 | 23 | `Post`                  | `post`                | Artículos divulgativos y noticias en el blog del portal público.                                         |
 | 24 | `PostType`              | `post_type`           | Categorías temáticas de publicaciones.                                                                   |
 | 25 | `Presentation`          | `droga_presentacion`  | Formas farmacéuticas (Inhalador MDI, Polvo seco DPI, Tabletas, Jarabes).                                  |
-| 26 | `Profile`               | `perfiles`            | Perfiles de configuración de usuario.                                                                     |
+| 26 | `Profile`               | `perfiles` (sin tabla) | Perfiles de configuración de usuario.                                                                     |
 | 27 | `Report`                | `historia_informe`    | Informes médicos oficiales de neumología.                                                                |
 | 28 | `Reservation`           | `reservations`        | Reservas de citas solicitadas desde la página web pública.                                               |
 | 29 | `Risk`                  | `historia_riesgo`     | Evaluaciones de riesgo quirúrgico neumológico y cardiovascular.                                          |
@@ -355,7 +377,7 @@ El trait `AuditLogTrait` intercepta los eventos del ciclo de vida de los modelos
 | 31 | `Smoking`               | `tabaquismo`          | Categorías de consumo de tabaco (`No fumador`, `Exfumador`, `Fumador`).                             |
 | 32 | `Specialty`             | `especialidades`      | Especialidades médicas de los profesionales.                                                              |
 | 33 | `TipoAtencion`          | `tipos_atencion`      | Catálogo de tipos de atención (`Nuevo`, `Control`, `Continuador`).                                 |
-| 34 | `UbigeoDistrict`        | `ubigeo_distrito`     | Catálogo de distritos del Perú (Ubigeo nacional de 6 dígitos).                                          |
+| 34 | `UbigeoDistrict`        | `ubigeo_districto` (sin tabla)     | Catálogo de distritos del Perú (Ubigeo nacional de 6 dígitos).                                          |
 | 35 | `User`                  | `users`               | Cuentas de usuario con roles, credenciales médicas CMP/RNE y firma digital.                               |
 | 36 | `UserLastLogin`         | `user_last_login`     | Registro del último acceso al sistema con fecha, hora y dirección IP.                                    |
 | 37 | `AppVersion`            | `app_versions`        | Historial de versiones SemVer (`MAJOR`, `MINOR`, `PATCH`), resumen de cambios y commit hash.             |
@@ -368,19 +390,19 @@ El trait `AuditLogTrait` intercepta los eventos del ciclo de vida de los modelos
 
 ### 7.2 Procedimientos Almacenados (18 PA_*)
 
-- `PA_getAppointmentsByDni`: Consulta rápida de controles médicos por DNI.
+- `PA_getAppointmentsByHC`: Consulta rápida de controles médicos por DNI.
 - `PA_getAppointmentsByMedicalHistory`: Historial de consultas médicas por ID de historia.
 - `PA_getDiagnosticByAppointment`: Diagnósticos CIE-10 asignados a una consulta médica.
 - `PA_getDiagnosticByExam`: Diagnósticos asociados a un examen auxiliar.
 - `PA_getDiagnosticByReport`: Diagnósticos incluidos en un informe médico formal.
-- `PA_getExamsByDni` / `PA_getExamsByMedicalHistory`: Historial de exámenes auxiliares por DNI o ID de historia.
+- `PA_getExamsByDNI` / `PA_getExamsbyMedicalHistory`: Historial de exámenes auxiliares por DNI o ID de historia.
 - `PA_getImgByExam`: Imágenes y trazados radiológicos vinculados a un examen.
 - `PA_getMedicalHistoryByAppointment`: Datos de filiación del paciente a partir de la consulta médica.
 - `PA_getMedicalHistoryByExam` / `PA_getMedicalHistoryByReport` / `PA_getMedicalHistoryByRisk`: Filiación para membretes de documentos clínicos oficiales.
 - `PA_getMedicationByAppointment`: Fármacos y posología prescritos en una cita médica.
 - `PA_getMedicationByExam`: Fármacos vinculados a un procedimiento diagnóstico.
-- `PA_getReportsByDni` / `PA_getReportsByMedicalHistory`: Historial de informes clínicos emitidos.
-- `PA_getRisksByDni` / `PA_getRisksByMedicalHistory`: Historial de evaluaciones de riesgo quirúrgico.
+- `PA_getReportsByDNI` / `PA_getReportsByMedicalHistory`: Historial de informes clínicos emitidos.
+- `PA_getRisksByDNI` / `PA_getRisksByMedicalHistory`: Historial de evaluaciones de riesgo quirúrgico.
 
 ### 7.3 Vistas SQL Optimizadas (7 Vistas)
 
@@ -394,27 +416,31 @@ El trait `AuditLogTrait` intercepta los eventos del ciclo de vida de los modelos
 
 ## 8. Servicios Especializados e Integraciones Externas
 
-### 8.1 Validación de Identidad RENIEC en Tiempo Real
+### 8.1 Consulta de DNI y RUC
 
-- Conexión vía cliente HTTP con la API REST de **Decolecta** (`https://api.decolecta.com/v1/reniec/dni?numero={dni}`).
-- Recupera en milisegundos nombres, apellidos paterno y materno oficiales, garantizando cero errores de transcripción en expedientes clínicos.
+- **Apachiy** (`ApachiyService`): DNI y RUC en el formulario de historia clínica.
+- **Decolecta** (`HistoriesController@searchDni`): DNI en el registro rápido de citas.
 
-### 8.2 Motor de Notificaciones WhatsApp Cloud API
+### 8.2 Envío de Documentos por WhatsApp (Apachiy)
 
-- Implementado a través del paquete `netflie/whatsapp-cloud-api`.
-- Vinculado a la API oficial de Meta para confirmación automática de citas solicitadas por el portal público.
+Para activarlo:
 
-### 8.3 Resumen Inteligente con IA (DeepSeek / Kimi AI)
+1. Vincule el número de la clínica en el panel de Apachiy.
+2. Defina `APACHIY_WHATSAPP_TOKEN` (con permiso de envío) en `.env`.
+3. Guarde el número en **Empresa → WhatsApp** y use **Probar el envío**.
+4. Complete CMP, RNE y firma digital de cada especialista.
+5. Otorgue `whatsapp_enviar` a los roles que correspondan.
 
-- Servicio `SummaryService` con arquitectura de tolerancia a fallos:
-  1. Intenta consulta a **DeepSeek API** con timeout estricto de 15 segundos.
-  2. En caso de fallo o timeout, conmuta automáticamente a **Kimi AI**.
-  3. Si ambas fallan, retorna `null` de forma controlada sin interrumpir el flujo.
+Los envíos nunca se reintentan solos: si no hay confirmación, revise el chat antes de reenviar.
+
+### 8.3 Resumen con IA (DeepSeek / Kimi AI)
+
+`SummaryService` está disponible, pero ningún módulo lo utiliza en la versión 3.4.0.
 
 ### 8.4 Motor de Renderizado de Recetas PDF A4 y A5
 
 - Implementado mediante `barryvdh/laravel-dompdf`.
-- Emisión dual adaptada a estándares de archivo clínico (A4) o recetario de mano (A5) con membrete institucional, logotipo, fecha, datos del paciente, prescripción posológica y firma digitalizada del médico tratante.
+- Emisión dual adaptada a estándares de archivo clínico (A4) o recetario de mano (A5) con membrete institucional, fecha, datos del paciente y prescripción. La firma y el sello se añaden al enviar por WhatsApp.
 
 ---
 
@@ -484,7 +510,14 @@ MAIL_USERNAME=su_correo@gmail.com
 MAIL_PASSWORD=su_clave_aplicacion
 MAIL_ENCRYPTION=tls
 
-# APIs de Inteligencia Artificial (Opcional)
+# Apachiy: consulta de DNI/RUC y envío de WhatsApp
+APACHIY_TOKEN=
+APACHIY_WHATSAPP_TOKEN=
+
+# Decolecta: DNI en el registro rápido
+DECOLECTA_TOKEN=
+
+# APIs de Inteligencia Artificial (sin uso en 3.4.0)
 DEEPSEEK_API_KEY=sk-...
 KIMI_API_KEY=...
 
@@ -502,12 +535,19 @@ RADIOLOGY_JOB_QUEUE=radiology
 El proyecto incluye migraciones para tablas, procedimientos almacenados y vistas SQL:
 
 ```bash
-# Crear estructura de tablas, procedimientos almacenados y vistas
+# 1. En una base vacía se detiene en 2026_10_21_170658 (necesita el usuario 1): es lo esperado
 php artisan migrate
 
-# Poblar catálogos maestros, ubigeos nacionales, roles y empresa
+# 2. Catálogos, ubigeos, usuarios, roles y empresa. Anote las contraseñas que muestra
 php artisan db:seed
+
+# 3. Completa las migraciones restantes
+php artisan migrate
 ```
+
+Para **actualizar** una instalación existente basta con `php artisan migrate` y `npm run build`; después use «Sincronizar permisos».
+
+Para desarrollo y tests, `scripts/setup-local-db.sh` **borra y recrea** la base `neumotar_local` con datos sintéticos. Los tests (`php artisan test`) solo usan esa base.
 
 ### Paso 6: Enlace Simbólico del Almacenamiento
 
@@ -537,15 +577,11 @@ Acceda a la aplicación mediante su navegador en `http://127.0.0.1:8000`.
 
 ## 11. Usuarios y Roles Preconfigurados
 
-Tras ejecutar los seeders del sistema (`DatabaseSeeder`), se habilitan los siguientes perfiles de acceso:
+`php artisan db:seed` crea los roles `administrador`, `especialista` y `asistente`, y cuatro usuarios: el primero es administrador y los otros tres, especialistas. Los asistentes se crean desde `/admin/users/home`.
 
-| Rol Asignado            | Correo Electrónico        | Contraseña Predeterminada | Alcance                                                                            |
-| :---------------------- | :------------------------- | :------------------------- | :--------------------------------------------------------------------------------- |
-| **Administrador** | `admin@neumotar.com`     | `password`               | Configuración, seguridad, roles, usuarios, catálogos y módulos clínicos.       |
-| **Especialista**  | `medico@neumotar.com`    | `password`               | Consultas médicas, recetas A4/A5, exámenes, informes, firma digital y dashboard. |
-| **Asistente**     | `asistente@neumotar.com` | `password`               | Admisión de pacientes, asignación de turnos, registro rápido y sala de espera.  |
+**No hay contraseñas predeterminadas:** el seeder genera una distinta por usuario y la muestra, junto con su correo, **una sola vez** en la consola.
 
-> **Nota de Seguridad:** Se recomienda cambiar inmediatamente las contraseñas predeterminadas tras la puesta en producción desde el módulo de seguridad o desde la vista de perfil `/admin/profile`.
+> **Seguridad:** al crear usuarios desde el panel escriba siempre una contraseña; si se deja vacía, el sistema asigna `password`.
 
 ---
 
@@ -567,42 +603,46 @@ php artisan backup:monitor
 php artisan backup:clean
 ```
 
-Para automatizar las copias nocturnas, añada la siguiente entrada en el `crontab` de su servidor Linux:
+La aplicación programa `backup:run` cada día a medianoche. Para que se ejecute, añada el planificador al `crontab` del servidor:
 
 ```cron
-0 2 * * * cd /ruta/al/proyecto && php artisan backup:run --only-db >> /dev/null 2>&1
+* * * * * cd /ruta/al/proyecto && php artisan schedule:run >> /dev/null 2>&1
 ```
 
 ---
 
 ## 13. Documento de Definición de Producto (PDR)
 
-Para consultar la especificación técnica pormenorizada, el diccionario completo de las 43 entidades de datos, la matriz exhaustiva de las más de 100 rutas del sistema, la lógica detallada de cada controlador y los diagramas de secuencia clínica, revise el documento:
+Para consultar la especificación técnica pormenorizada, el diccionario completo de las 43 entidades de datos, la matriz de las 218 rutas del sistema con sus permisos, las limitaciones conocidas, la lógica detallada de cada controlador y los diagramas de secuencia clínica, revise el documento:
 
 - **[Documento de Definición de Producto y Reporte de Arquitectura (PDR)](docs/PDR.md)** (Versión canónica en directorio `docs/`)
 - También disponible en la raíz del repositorio como [`PDR.md`](PDR.md).
 
 ---
 
-## 14. Historial de Versiones y Release Notes (v3.3.2)
+## 14. Historial de Versiones y Release Notes (v3.4.0)
 
 El proyecto se gestiona bajo el estándar **Semantic Versioning 2.0.0** (`MAJOR.MINOR.PATCH`).
 
-### Versión 3.3.2 (2026-10-22) y Evolución Reciente en `main`
+### Versión 3.4.0 (2026-12-28) — MINOR
 
-1. **Módulo de Configuración y Versionado Semántico (`v3.3.0` → `v3.3.2`):**
-   - Incorporación del panel `/admin/config` (`ConfigController`, `AppVersion`, `SemanticVersioningService`) con detección automática de cambios en Git, modales (`NewVersionModal.vue`, `VersionDetailModal.vue`) y versión dinámica en el pie de página (`footer.blade.php`).
-   - Rediseño de plantillas PDF (A4/A5) de recetas médicas e informes clínicos.
-2. **Módulo de Radiología con IA de Apoyo al Diagnóstico (`RADIOLOGY_AI_ENABLED`):**
-   - Implementación en Laravel (`RadiologyController`, `AnalyzeRadiographJob`, `ExamRadiographRegistrar`, 6 tablas `radiografia*`, disco privado `radiology`, middleware `EnsureRadiologyEnabled` y permisos `RadiologyPermissionsSeeder`).
-   - Microservicio interno en `ml-service/` (`Python 3.12` / `FastAPI` / `onnxruntime` CPU / `Pillow` / `pydicom`), ligado a `127.0.0.1:8500` con autenticación `X-Service-Secret`, puerta de calidad, verificación SHA-256 de modelos `.onnx`, `Dockerfile`, unidad systemd (`neumo-radiology.service`) y pruebas con imágenes sintéticas.
-   - Para procesar análisis en segundo plano cuando el módulo está activo:
-     ```bash
-     php artisan queue:work radiology --queue=radiology --timeout=150
-     ```
-3. **Corrección y Visor Modal de Imágenes Radiológicas en `/admin/exams/edit/{id}`:**
-   - Corrección en `edit.blade.php`, `ImageResource.php` y `ExamsController::uploadImage` para validar la existencia física de imágenes en el disco `public`, generar URLs compatibles con el host activo (`asset('storage/...')`) y crear directorios directamente en `public`.
-   - Nuevo modal `ExamImageModal.vue` junto con mejoras en `ImagesUploader.vue` y `examFormStore.js` para mostrar miniaturas seguras (con placeholder si falta el archivo en disco) y visualizar la imagen ampliable con todos sus detalles.
+Reúne todo lo incorporado desde la 3.3.2.
+
+1. **Envío de documentos por WhatsApp (Apachiy):** recetas de exámenes y controles (A4/A5), informes e informes de riesgo se envían en PDF desde la alerta de guardado y desde los modales de detalle. El número emisor se configura y se prueba en Empresa → WhatsApp.
+2. **Firma y sello obligatorios en lo enviado:** nombre, especialidad, CMP, RNE e imagen de la firma. Firma quien registró el documento o, si no tiene credenciales completas, quien lo envía; si ninguno las tiene, no se envía.
+3. **Permiso `whatsapp_enviar`:** habilita o bloquea el envío por rol o por usuario. La migración lo otorga a quienes ya podían enviar.
+4. **Sincronización de permisos:** botón en `/admin/permissions` que registra los permisos nuevos del sistema (`PermissionSyncService`).
+5. **Portal público rediseñado:** SPA con `vue-router`, datos SEO, `sitemap.xml` y pre-registro de pacientes (`/reservar-cita`) que abre el chat de WhatsApp con la solicitud escrita. Sustituye al formulario de contacto y al correo de reservas.
+6. **Consulta de DNI y RUC con Apachiy** en el formulario de historia clínica.
+7. **Reactivación de historias desactivadas** al ingresar un documento ya registrado.
+8. **Radiología con IA de apoyo** (`RADIOLOGY_AI_ENABLED`, apagada por defecto): tablas `radiografia*`, cola propia, permisos y microservicio `ml-service/`.
+9. **Imágenes de exámenes:** corrección de URL y visor ampliable (`ExamImageModal.vue`).
+10. **Fase 0:** base sintética `neumotar_local`, tests de caracterización, `sx:checksum` y contraseñas iniciales aleatorias. Detalle en [`CHANGELOG-fase0.md`](docs/CHANGELOG-fase0.md).
+
+### Versiones 3.3.1 y 3.3.2 (2026-10-21) — PATCH
+
+- Panel `/admin/config` de versionado semántico (`ConfigController`, `AppVersion`, `SemanticVersioningService`).
+- Rediseño de las plantillas PDF de recetas e informes.
 
 ### Versión 3.3.0 (2026-10-20) — Release Asistencial y Frontend Reactivo Avanzado
 

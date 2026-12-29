@@ -11,6 +11,7 @@ use App\Models\MedicationAppointment;
 use App\Models\MedicationExam;
 use Database\Factories\DiagnosticFactory;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\View;
 use Illuminate\Testing\TestResponse;
 use Tests\Concerns\InteractsWithClinicalRecords;
 use Tests\TestCase;
@@ -61,6 +62,43 @@ class PrescriptionPrintCharacterizationTest extends TestCase
             ->get("/admin/appointments/print/{$appointment->id}/{$format}");
 
         $this->assertInlinePdf($response, "receta-medica-control-{$appointment->id}-{$expectedSuffix}.pdf");
+    }
+
+    public function test_letterhead_shows_the_professional_and_never_fixed_credentials(): void
+    {
+        $doctor = $this->clinicianWith(['examenes', 'controles']);
+        $doctor->update(['cmp' => '71234', 'rne' => '51234']);
+        $otherDoctor = $this->clinicianWith(['examenes', 'controles']);
+        $otherDoctor->update(['cmp' => '72345', 'rne' => null]);
+        $assistant = $this->clinicianWith(['examenes', 'controles']);
+
+        $cases = [
+            'autor, aunque imprima otro médico' => [$doctor, $otherDoctor, $doctor, 'CMP: 71234 | RNE: 51234'],
+            'quien imprime, si el autor no tiene CMP' => [$assistant, $otherDoctor, $otherDoctor, 'CMP: 72345 | RNE: __________'],
+            'en blanco, si ninguno tiene CMP' => [$assistant, $assistant, null, 'CMP: __________ | RNE: __________'],
+        ];
+
+        foreach ($cases as $case => [$author, $printer, $expected, $credentials]) {
+            $this->actingAs($author);
+            $records = ['exams' => $this->examWithPrescription(), 'appointments' => $this->appointmentWithPrescription()];
+            $this->actingAs($printer);
+
+            foreach ($records as $module => $record) {
+                foreach (['a4', 'a5'] as $format) {
+                    $printed = null;
+                    View::composer("hcl.{$module}.pdf-{$format}", function ($view) use (&$printed): void {
+                        $printed = $view;
+                    });
+                    $this->get("/admin/{$module}/print/{$record->id}/{$format}")->assertOk();
+                    $html = $printed->render();
+
+                    $this->assertStringContainsString($credentials, $html, "{$case} ({$module} {$format})");
+                    $this->assertStringContainsString($expected ? e($expected->name) : 'Médico: ____', $html, $case);
+                    $this->assertStringNotContainsString('60432', $html);
+                    $this->assertStringNotContainsString('39261', $html);
+                }
+            }
+        }
     }
 
     public function test_a4_and_a5_have_different_page_sizes(): void
